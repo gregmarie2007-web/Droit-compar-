@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>LexOS Studio — Version testeurs</title>
-<!-- LexOS Studio v15.0 — VERSION TESTEURS (base v15, 3 matières, droit comparé intégré) — fichier autonome. Bibliothèques embarquées et licences :
+<title>LexOS Studio — Version testeurs 16/12/2026</title>
+<!-- LexOS Studio v15.1 · testeurs 16/12/2026 — VERSION TESTEURS (base v15, 3 matières, droit comparé intégré) — fichier autonome. Bibliothèques embarquées et licences :
   React + ReactDOM 18.3.1 — MIT (notices dans les bundles).
   pdf.js + worker 3.11.174, Mozilla — Apache-2.0 (notices dans les bundles).
   Mammoth (version exacte inconnue dans le bundle) — BSD-2-Clause :
@@ -1375,7 +1375,7 @@ const WORKSPACE_KEY = 'lexos_workspace_v4';
 const AI_KEY = 'lexos_ai_cfg';
 const DEMO_DISMISSED_KEY = 'lexos_ai_onboarding_dismissed';
 const BANNER_DISMISSED_KEY = 'lexos_hub_banner_dismissed';
-const APP_VERSION = '15.0';
+const APP_VERSION = '15.1 · testeurs 16/12/2026';
 
 /* ===== T0.2 — ACCÈS SÛR AU STOCKAGE DU NAVIGATEUR (safeStorage) =====
    Tout accès à localStorage / sessionStorage passe par ici : try/catch systématique, repli sur une Map
@@ -4727,13 +4727,20 @@ async function callSingleProviderInner({
       err.status = res.status;
       throw err;
     }
-    return (data.content || []).map(c => c.text || '').join('\n');
+    const txtA = (data.content || []).map(c => c.text || '').join('\n');
+    if (!txtA.trim()) {
+      const err = new Error('Réponse IA vide' + (data.stop_reason ? ' (' + data.stop_reason + ')' : '') + ' : réessaie avec une demande réduite.');
+      err.code = data.stop_reason === 'max_tokens' ? 'tronque' : 'reponse-vide';
+      throw err;
+    }
+    return txtA;
   }
   if (provider === 'openai' || provider === 'groq') {
     const endpoint = provider === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+    const raisonnement = /^(o3|o4|gpt-5)/i.test(mdl);
     const body = {
       model: mdl,
-      max_tokens: maxTokens,
+      ...(raisonnement ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }),
       messages: [{
         role: 'system',
         content: systemPrompt
@@ -4760,7 +4767,17 @@ async function callSingleProviderInner({
       err.status = res.status;
       throw err;
     }
-    return data.choices?.[0]?.message?.content || '';
+    const txtO = String(data.choices?.[0]?.message?.content || '')
+      .replace(/<think>[\s\S]*?<\/think>/gi, ' ').trim();
+    if (!txtO) {
+      const fr = data.choices?.[0]?.finish_reason || '';
+      const err = new Error(fr === 'length'
+        ? 'Réponse IA tronquée (limite de longueur) : réessaie, la demande sera réduite.'
+        : 'Réponse IA vide' + (fr ? ' (' + fr + ')' : '') + ' : réessaie dans un instant.');
+      err.code = fr === 'length' ? 'tronque' : 'reponse-vide';
+      throw err;
+    }
+    return txtO;
   }
   if (provider === 'gemini') {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent`;
@@ -4786,11 +4803,14 @@ async function callSingleProviderInner({
         generationConfig: {
           responseMimeType: 'application/json',
           temperature: 0.2,
-          maxOutputTokens: maxTokens,
-          /* Gemini 2.5 Flash « réfléchit » en consommant le budget de
-             sortie : réponses vides/tronquées sur les gros prompts.
-             Réflexion coupée pour nos sorties JSON guidées. */
-          ...(/flash/i.test(mdl) ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+          /* Terrain 16/12, gemini-2.5-pro : la réflexion consomme le même
+             budget que la réponse. Sans borne, elle peut vider/tronquer
+             le JSON (MAX_TOKENS) sur un gros prompt. Flash : réflexion
+             coupée (0). Pro : réflexion bornée à 1 024 tokens (minimum
+             du modèle, impossible à couper) et plafond de sortie relevé
+             d'autant pour laisser la place au JSON. */
+          maxOutputTokens: /pro/i.test(mdl) ? maxTokens + 1536 : maxTokens,
+          thinkingConfig: { thinkingBudget: /flash/i.test(mdl) ? 0 : 1024 }
         }
       })
     });
@@ -4798,15 +4818,25 @@ async function callSingleProviderInner({
     if (!res.ok) {
       const err = new Error(data?.error?.message || `Erreur Gemini HTTP ${res.status}`);
       err.status = res.status;
+      if (res.status === 429) {
+        err.code = 'quota';
+        const retry = (data?.error?.details || []).find(d => /RetryInfo/.test(d['@type'] || ''));
+        const secs = retry && parseFloat(String(retry.retryDelay || '').replace('s', ''));
+        if (secs > 0) err.retryAfterMs = Math.round(secs * 1000);
+      }
       throw err;
     }
     const txt = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n') || '';
     if (!txt.trim()) {
       const fr = data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || '';
       const err = new Error(fr === 'MAX_TOKENS'
-        ? 'Réponse IA tronquée (limite de longueur atteinte) : réessaie, la demande sera réduite.'
-        : 'Réponse IA vide' + (fr ? ' (' + fr + ')' : '') + ' : réessaie dans un instant.');
-      err.code = 'reponse-vide';
+        ? 'Réponse Gemini tronquée : la réflexion du modèle a consommé le budget de sortie avant le JSON. Réessaie en lot réduit, ou essaie gemini-2.5-flash pour la génération.'
+        : fr === 'RECITATION'
+          ? 'Gemini a bloqué la réponse (RECITATION : citations trop littérales). Réessaie en lot réduit.'
+          : fr === 'SAFETY'
+            ? 'Gemini a bloqué la réponse (filtre de sécurité). Réessaie sur un autre passage du cours.'
+            : 'Réponse IA vide' + (fr ? ' (' + fr + ')' : '') + ' : réessaie dans un instant.');
+      err.code = fr === 'MAX_TOKENS' ? 'tronque' : (fr ? fr.toLowerCase() : 'reponse-vide');
       throw err;
     }
     return txt;
@@ -4850,7 +4880,8 @@ async function callAiWithFallback({
       if (!text || !String(text).trim()) throw new Error('Réponse vide du fournisseur ' + prov);
       return {
         text,
-        usedProvider: prov
+        usedProvider: prov,
+        usedModel: aiCfg.models[prov] || AI_PROVIDERS[prov].models[0]
       };
     } catch (err) {
       if (err?.name === 'AbortError') throw err;
@@ -7792,7 +7823,8 @@ const LexIaCore = (() => {
   /* Normalisation pour comparaisons : minuscules, sans accents, ponctuation
      réduite à des espaces. C’est elle qui rend « Personnalité juridique ! »
      et « personnalite juridique » identiques pour l’anti-doublons. */
-  const normalizeText = t => str(t).normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const normalizeText = t => str(t).replace(/œ/gi, 'oe').replace(/æ/gi, 'ae')
+    .replace(/ﬁ/g, 'fi').replace(/ﬂ/g, 'fl').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/['’`]/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
   const wordsOf = t => { const n = normalizeText(t); return n ? n.split(' ') : []; };
   /* v12 (C §8.3) : les négations (ne/pas/non/sans/jamais/aucun) et les
@@ -8374,7 +8406,7 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
      On réutilise extractAndParseJson de la base quand il existe, avec un
      repli local équivalent (et gestion d’un tableau racine). */
   function parseJsonLoose(raw) {
-    const text = str(raw).trim();
+    const text = str(raw).replace(/<think>[\s\S]*?<\/think>/gi, ' ').trim();
     if (!text) throw new Error('Réponse vide de l’IA.');
     /* v12 (D14) : l'extracteur de la base gère tableau racine, prose,
        virgules traînantes et troncature ; le repli local ne sert que si
@@ -8388,7 +8420,19 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
     const end = Math.max(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'));
     cleaned = cleaned.slice(start, end + 1)
       .replace(/,\s*([}\]])/g, '$1'); // virgules traînantes fréquentes
-    return JSON.parse(cleaned);
+    try { return JSON.parse(cleaned); } catch (e) {
+      /* Réponse tronquée (limite de sortie) : refermer après le dernier
+         objet complet pour sauver les items entiers. */
+      let cut = cleaned.length;
+      for (let i = 0; i < 200 && cut > 0; i++) {
+        cut = cleaned.lastIndexOf('}', cut - 1);
+        if (cut < 0) break;
+        for (const suffix of [']}', ']}', '}', ']]}', ']}}']) {
+          try { return JSON.parse(cleaned.slice(0, cut + 1) + suffix); } catch {}
+        }
+      }
+      throw e;
+    }
   }
   const asArray = v => (Array.isArray(v) ? v : []);
   /* Sauvetage terrain (enrichissement de chapitre « aucun item
@@ -8406,8 +8450,15 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
     if (!Array.isArray(o.expl)) o.expl = asArray(o.explications || o.explanations || o.justifications);
     o.expl = asArray(o.expl).map(x => str(x));
     o.source = str(o.source || o.citation || o.extrait || o.quote || o.reference).trim() || o.source;
+    if (!Array.isArray(o.opts) && isObj(o.opts)) o.opts = ['A','B','C','D'].map(k => o.opts[k] ?? o.opts[k.toLowerCase()]);
+    if (isObj(o.options) && !Array.isArray(o.options)) o.opts = ['A','B','C','D'].map(k => o.options[k] ?? o.options[k.toLowerCase()]);
+    o.opts = asArray(o.opts).map(x => isObj(x) ? str(x.texte || x.text || x.label || x.libelle) : str(x));
     if (!Number.isInteger(o.ans)) {
-      const rawAns = o.ans !== undefined ? o.ans : (o.answer !== undefined ? o.answer : o.bonneReponse);
+      const rawAns = o.ans !== undefined ? o.ans
+        : (o.answer !== undefined ? o.answer
+        : (o.bonneReponse !== undefined ? o.bonneReponse
+        : (o.correct_answer !== undefined ? o.correct_answer
+        : (o.bonne_reponse !== undefined ? o.bonne_reponse : o.reponse_correcte))));
       if (typeof rawAns === 'string') {
         const letter = rawAns.trim().toUpperCase();
         if (/^[A-D]$/.test(letter)) o.ans = letter.charCodeAt(0) - 65;
@@ -8428,16 +8479,29 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
   function parseAiItems(raw) {
     const o = parseJsonLoose(raw);
     let root = Array.isArray(o) ? { quiz: o } : (isObj(o) ? o : {});
-    if (isObj(root.data)) root = { ...root.data, ...root };
-    if (isObj(root.result)) root = { ...root.result, ...root };
-    if (isObj(root.resultat)) root = { ...root.resultat, ...root };
-    const out = {
-      quiz: asArray(root.quiz || root.qcm || root.questions),
-      flashcards: asArray(root.flashcards || root.cartes || root.cards || root.fiches),
-      casPratiques: asArray(root.casPratiques || root.cas || root.exercices),
-      notions: asArray(root.notions)
+    /* Racines imbriquées et clés insensibles à la casse/aux synonymes :
+       un modèle qui répond {"QCM":[...]} ou {"resultats":{...}} ne doit
+       pas produire « zéro item » alors qu'il a répondu. */
+    for (let depth = 0; depth < 3; depth++) {
+      const wrap = ['data','result','resultat','résultat','resultats','résultats',
+        'generation','génération','reponse','réponse','output','contenu']
+        .map(k => root[k]).find(v => isObj(v) || Array.isArray(v));
+      if (!wrap) break;
+      root = Array.isArray(wrap) ? { quiz: wrap } : { ...wrap, ...root };
+    }
+    const pick = names => {
+      for (const k of Object.keys(root)) {
+        if (names.includes(k.toLowerCase()) && Array.isArray(root[k])) return root[k];
+      }
+      return [];
     };
-    for (const it of asArray(root.items || root.elements || root.éléments)) {
+    const out = {
+      quiz: pick(['quiz','qcm','questions','questionnaire']),
+      flashcards: pick(['flashcards','cartes','cards','fiches','flashcard']),
+      casPratiques: pick(['caspratiques','cas_pratiques','cas','exercices','caspratique']),
+      notions: pick(['notions'])
+    };
+    for (const it of pick(['items','elements','éléments','item'])) {
       if (!isObj(it)) continue;
       const t = str(it._type || it.type).toLowerCase();
       if (/flash|carte|fiche/.test(t)) out.flashcards.push(it);
@@ -8509,9 +8573,18 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
       const src = sourceNorm.split(' ');
       const pos = new Map();
       src.forEach((w, i) => { if (!pos.has(w)) pos.set(w, []); pos.get(w).push(i); });
-      for (const start of (pos.get(words[0]) || []).slice(0, 40)) {
-        let matched = 1, cursor = start;
-        for (let wi = 1; wi < words.length; wi++) {
+      /* Terrain : ne pas se limiter aux 40 premières occurrences du premier
+         mot (« la », « cour »… dans 10 000 mots). On part du mot le plus
+         rare de la citation et on essaie toutes ses occurrences. */
+      let rareIdx = 0, rareCount = Infinity;
+      words.forEach((w, i) => {
+        const c = (pos.get(w) || []).length;
+        if (c && c < rareCount) { rareCount = c; rareIdx = i; }
+      });
+      for (const occ of (pos.get(words[rareIdx]) || [])) {
+        const start = occ - rareIdx;
+        let matched = 0, cursor = start - 1;
+        for (let wi = 0; wi < words.length; wi++) {
           const cands = (pos.get(words[wi]) || []).filter(x => x > cursor && x - start <= words.length * 2.5);
           if (cands.length) { cursor = cands[0]; matched++; }
         }
@@ -9077,12 +9150,17 @@ const lex11DocumentPropre = {
    par envoi restent ceux de l'étape 2 : callAi est injecté par l'appelant
    avec la liste des fournisseurs consentis pour CET envoi. */
 async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts = {}, bank = null,
-    callAi, onProgress = null, signal = null } = {}) {
+    callAi, onProgress = null, signal = null, chunkSize = 6500, maxItemsPerCall = 5,
+    delaiQuotaMs = 2500 } = {}) {
   const C = LexIaCore;
   const text = String(sourceText || '').trim();
   if (!text) throw new Error('Aucun texte de cours à traiter.');
   if (typeof callAi !== 'function') throw new Error('Transport IA non fourni.');
-  const chunks = C.splitChunks(text, { targetSize: 9000, overlapChars: 600 });
+  /* Terrain 16/12 (Gemini 2.5 Pro, cours ~10 000 mots) : morceaux plus
+     petits et lots de 5 items max. L'ancien réglage (9 000 car., 8 items
+     mixtes, 111 items demandés) multipliait les appels et les échecs
+     silencieux (quota Pro, réflexion consommant le budget de sortie). */
+  const chunks = C.splitChunks(text, { targetSize: chunkSize, overlapChars: 400 });
   let notions = C.extractNotionsLocal(text, { max: 60 });
   if (!notions.length) {
     notions = chunks.map((c, i) => ({ id: 'n_chunk_' + i, type: 'notion',
@@ -9090,73 +9168,126 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
       importance: 2, selected: true, origin: 'local' }));
   }
   const plan = C.buildPlan({ notions, counts });
-  const calls = C.groupCalls(plan, chunks, { maxItemsPerCall: 8 });
+  const calls = C.groupCalls(plan, chunks, { maxItemsPerCall });
   const results = [];
   const echecs = [];
+  const journalAppels = [];
+  let echecsQuotaConsecutifs = 0;
+  const attendre = ms => new Promise(r => setTimeout(r, ms));
+  const erreurInfo = (e, phase) => ({
+    phase,
+    status: (e && e.status) || null,
+    code: (e && e.code) || null,
+    message: String((e && e.message) || e || 'échec inconnu').slice(0, 300)
+  });
   for (let i = 0; i < calls.length; i++) {
     if (signal && signal.aborted) break;
+    if (echecsQuotaConsecutifs >= 2) {
+      echecs.push({ call: i + 1, phase: 'generation', code: 'quota-arret',
+        erreur: 'Arrêt après 2 refus de quota consécutifs : les appels restants n’ont pas été tentés pour ne pas aggraver la limite.' });
+      break;
+    }
     const call = calls[i];
+    const journal = { appel: i + 1, morceau: call.chunkIndex + 1,
+      itemsDemandes: call.cells.reduce((a, c) => a + c.count, 0),
+      itemsParses: 0, acceptes: 0, erreurs: [] };
+    journalAppels.push(journal);
     if (onProgress) onProgress({ done: i, total: calls.length,
       label: 'Génération guidée ' + (i + 1) + '/' + calls.length + ' — ' + (call.chunk ? call.chunk.title : 'morceau ' + (call.chunkIndex + 1)) });
     try {
-      /* Anti-doublon ciblé : 12 questions au plus dans le prompt (40
-         noyaient les petits modèles et gonflaient l'envoi). */
       const existing = ((bank && bank.quiz) || []).map(q => q && q.q).filter(Boolean).slice(0, 12);
-      const p = C.buildGenerationPrompt({ subject,
-        chunkText: call.chunk ? call.chunk.fullText : text,
+      const chunkText = call.chunk ? call.chunk.fullText : text;
+      const p = C.buildGenerationPrompt({ subject, chunkText,
         chunkTitle: call.chunk ? call.chunk.title : '',
         cells: call.cells, positions: call.positions, existingQuestions: existing });
       let batch = [];
+      let premiereErreur = null;
       try {
-        const r = await callAi(p.system, p.user, 10000);
+        const r = await callAi(p.system, p.user, 6000);
+        journal.reponseLongueur = String((r && r.text) || '').length;
         batch = C.validateBatchItems(C.parseAiItems(r.text), { sourceText: text, bank }).results;
       } catch (e1) {
-        if (e1 && (e1.name === 'AbortError' || [400, 401, 403].includes(e1.status))) throw e1;
+        if (e1 && (e1.name === 'AbortError' || [400, 401, 403, 404].includes(e1.status))) throw e1;
+        premiereErreur = e1;
+        journal.erreurs.push(erreurInfo(e1, 'generation'));
         batch = [];
       }
-      /* Nouvel essai guidé si rien d'exploitable : demande réduite de
-         moitié, consigne JSON renforcée. C'est le correctif direct du
-         « aucun item exploitable » sur petit chapitre. */
-      if (!batch.length && !(signal && signal.aborted)) {
+      journal.itemsParses = batch.length;
+      /* Nouvel essai réduit : rien de parsé OU tout rejeté. Pause avant
+         réessai sur quota (pas de rafale), demande divisée par deux,
+         raisons de rejet injectées quand il y en a. */
+      const acceptesBatch = batch.filter(x => x.validation.ok).length;
+      if ((!batch.length || !acceptesBatch) && !(signal && signal.aborted)) {
+        if (premiereErreur && premiereErreur.status === 429 && delaiQuotaMs > 0) {
+          await attendre(Math.min(8000, Math.max(delaiQuotaMs, premiereErreur.retryAfterMs || 0)));
+        }
+        const raisons = [...new Set(batch.flatMap(x => x.validation.errors.map(e => e.message)))].slice(0, 4);
         const cells2 = call.cells.map(c => ({ ...c, count: Math.max(1, Math.ceil(c.count / 2)) }));
-        const p2 = C.buildGenerationPrompt({ subject,
-          chunkText: call.chunk ? call.chunk.fullText : text,
+        const p2 = C.buildGenerationPrompt({ subject, chunkText,
           chunkTitle: call.chunk ? call.chunk.title : '',
           cells: cells2, positions: call.positions, existingQuestions: [] });
-        const r2 = await callAi(p2.system,
-          'IMPORTANT : ta réponse précédente n’était pas exploitable. Réponds par le SEUL objet JSON, ' +
-          'avec moins d’items mais complets : chaque QCM a 4 propositions, "ans" entre 0 et 3, ' +
-          '4 explications et une citation "source" copiée mot pour mot du cours.\n\n' + p2.user, 8000);
-        batch = C.validateBatchItems(C.parseAiItems(r2.text), { sourceText: text, bank }).results;
+        try {
+          const r2 = await callAi(p2.system,
+            'IMPORTANT : ta réponse précédente n’était pas exploitable' +
+            (raisons.length ? ' (' + raisons.join(' ; ') + ')' : '') +
+            '. Réponds par le SEUL objet JSON, avec moins d’items mais complets : chaque QCM a 4 propositions, "ans" entre 0 et 3, ' +
+            '4 explications et une citation "source" copiée mot pour mot du cours. Ne renvoie pas de tableaux vides.\n\n' + p2.user, 5000);
+          journal.reponseLongueur2 = String((r2 && r2.text) || '').length;
+          const batch2 = C.validateBatchItems(C.parseAiItems(r2.text), { sourceText: text, bank }).results;
+          if (batch2.length) batch = batch.length ? [...batch, ...batch2] : batch2;
+          journal.itemsParses = batch.length;
+        } catch (e2) {
+          if (e2 && (e2.name === 'AbortError' || [400, 401, 403, 404].includes(e2.status))) throw e2;
+          journal.erreurs.push(erreurInfo(e2, 'reessai-reduit'));
+          if (!batch.length) {
+            const info = erreurInfo(e2, 'reessai-reduit');
+            echecs.push({ call: i + 1, phase: 'reessai-reduit', status: info.status,
+              code: info.code, erreur: info.message,
+              premiereErreur: premiereErreur ? erreurInfo(premiereErreur, 'generation').message : null });
+          }
+        }
       }
-      /* Réparation unique des rejetés, même validation ensuite. */
+      /* Réparation unique des rejetés, avec le MORCEAU d'origine (avant :
+         les 16 000 premiers caractères du cours, donc le mauvais texte
+         pour les morceaux suivants). */
       const bad = batch.filter(x => !x.validation.ok);
+      if (bad.length && batch.some(x => x.validation.ok) === false && bad.length > 6) {
+        /* Tout est rejeté en masse : réparer 6 items max suffit à sauver
+           un premier lot, sans brûler le quota. */
+      }
       if (bad.length && !(signal && signal.aborted)) {
         try {
-          const flat = bad.map(x => ({ _type: x.type, ...x.item,
+          const aReparer = bad.slice(0, 6);
+          const flat = aReparer.map(x => ({ _type: x.type, ...x.item,
             _erreurs_a_corriger: x.validation.errors.map(e => e.message) }));
-          const rp = C.buildRepairPrompt({ subject, items: flat, sourceText: text });
-          const rr = await callAi(rp.system, rp.user, 8000);
+          const rp = C.buildRepairPrompt({ subject, items: flat, sourceText: chunkText });
+          const rr = await callAi(rp.system, rp.user, 6000);
           const fixed = C.validateBatchItems(C.parseAiItems(rr.text), { sourceText: text, bank }).results;
           const queues = { quiz: [], flashcards: [], casPratiques: [] };
           fixed.forEach(fr => queues[fr.type].push(fr));
+          let repairedCount = 0;
           batch = batch.map(entry => {
-            if (entry.validation.ok) return entry;
+            if (entry.validation.ok || repairedCount >= aReparer.length) return entry;
             const cand = queues[entry.type].shift();
+            if (cand) repairedCount++;
             return cand && cand.validation.score > entry.validation.score ? cand : entry;
           });
-        } catch (e) { if (e && e.name === 'AbortError') throw e; }
+        } catch (e) {
+          if (e && e.name === 'AbortError') throw e;
+          journal.erreurs.push(erreurInfo(e, 'reparation'));
+        }
       }
-      /* Auto-critique ciblée : fragiles, signaux d'alignement, échantillon. */
+      /* Auto-critique ciblée, seulement s'il y a des acceptés à protéger
+         et au plus 6 items : chaque appel compte sur le quota Pro. */
       const cibles = batch.map((x, idx) => ({ x, idx }))
-        .filter(({ x, idx }) => C.needsCritique(x.validation, idx))
+        .filter(({ x, idx }) => x.validation.ok && C.needsCritique(x.validation, idx))
         .sort((a, b) => a.x.validation.score - b.x.validation.score)
-        .slice(0, 12);
+        .slice(0, 6);
       if (cibles.length && !(signal && signal.aborted)) {
         try {
           const items = cibles.map(({ x }) => ({ _type: x.type, ...x.item }));
-          const cp = C.buildCritiquePrompt({ subject, items, sourceText: text });
-          const cr = await callAi(cp.system, cp.user, 8000);
+          const cp = C.buildCritiquePrompt({ subject, items, sourceText: chunkText });
+          const cr = await callAi(cp.system, cp.user, 5000);
           for (const v of C.parseCritique(cr.text)) {
             const cible = cibles[v.index];
             if (!cible) continue;
@@ -9176,19 +9307,74 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
               batch[cible.idx] = { ...entry, critique: 'Auto-critique : garder — ' + v.raison };
             }
           }
-        } catch (e) { if (e && e.name === 'AbortError') throw e; }
+        } catch (e) {
+          if (e && e.name === 'AbortError') throw e;
+          journal.erreurs.push(erreurInfo(e, 'critique'));
+        }
       }
+      journal.acceptes = batch.filter(x => x.validation.ok).length;
+      if (journal.erreurs.some(e => e.status === 429) && !batch.length) echecsQuotaConsecutifs++;
+      else if (batch.length) echecsQuotaConsecutifs = 0;
       results.push(...batch);
     } catch (e) {
       if (e && e.name === 'AbortError') throw e;
-      if (e && [400, 401, 403].includes(e.status)) throw e;
-      echecs.push({ call: i + 1, erreur: (e && e.message) || 'échec' });
+      if (e && [400, 401, 403, 404].includes(e.status)) throw e;
+      const info = erreurInfo(e, 'generation');
+      journal.erreurs.push(info);
+      echecs.push({ call: i + 1, phase: info.phase, status: info.status, code: info.code, erreur: info.message });
+      if (info.status === 429) echecsQuotaConsecutifs++;
     }
   }
   if (onProgress) onProgress({ done: calls.length, total: calls.length, label: 'Validation terminée' });
+  const raisonsRejet = {};
+  results.filter(x => !x.validation.ok).forEach(x =>
+    x.validation.errors.forEach(e => { raisonsRejet[e.code || 'autre'] = (raisonsRejet[e.code || 'autre'] || 0) + 1; }));
   return { results, echecs, notions, plan, chunks: chunks.length, calls: calls.length,
     acceptes: results.filter(x => x.validation.ok).length,
-    rejetes: results.filter(x => !x.validation.ok).length };
+    rejetes: results.filter(x => !x.validation.ok).length,
+    diagnostic: { appels: journalAppels, raisonsRejet,
+      itemsDemandes: journalAppels.reduce((a, j) => a + j.itemsDemandes, 0),
+      itemsParses: results.length } };
+}
+/* Diagnostic copiable d'une génération IA : fournisseur, modèle, volumes,
+   erreurs par appel, raisons de rejet agrégées. JAMAIS de clé API,
+   JAMAIS de texte du cours. */
+function lexIaDiagnosticText({ provider = '', model = '', counts = {}, out = null,
+    erreur = null, contexte = '' } = {}) {
+  const lignes = [
+    'LexOS Studio — diagnostic génération IA',
+    'Version : ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?'),
+    'Date : ' + new Date().toISOString(),
+    'Contexte : ' + (contexte || 'génération'),
+    'Fournisseur : ' + (provider || '?') + ' · Modèle : ' + (model || '?'),
+    'Demandé : ' + JSON.stringify(counts || {})
+  ];
+  if (erreur) lignes.push('Erreur : ' + String(erreur.message || erreur).slice(0, 400) +
+    (erreur.status ? ' (HTTP ' + erreur.status + ')' : '') +
+    (erreur.code ? ' [code ' + erreur.code + ']' : ''));
+  if (out) {
+    lignes.push('Morceaux : ' + out.chunks + ' · Appels prévus : ' + out.calls +
+      ' · Items reçus : ' + out.results.length + ' · Acceptés : ' + out.acceptes +
+      ' · Rejetés : ' + out.rejetes);
+    (out.echecs || []).forEach(e => lignes.push('Échec appel ' + e.call +
+      (e.status ? ' HTTP ' + e.status : '') + (e.code ? ' [' + e.code + ']' : '') +
+      ' : ' + String(e.erreur || '').slice(0, 300)));
+    const diag = out.diagnostic || {};
+    if (diag.raisonsRejet && Object.keys(diag.raisonsRejet).length) {
+      lignes.push('Raisons de rejet : ' + Object.entries(diag.raisonsRejet)
+        .map(([k, v]) => k + ' ×' + v).join(', '));
+    }
+    (diag.appels || []).forEach(j => lignes.push('Appel ' + j.appel +
+      ' (morceau ' + j.morceau + ') : demandé ' + j.itemsDemandes +
+      ', parsé ' + j.itemsParses + ', accepté ' + j.acceptes +
+      (j.reponseLongueur != null ? ', réponse ' + j.reponseLongueur + ' car.' : '') +
+      (j.erreurs && j.erreurs.length
+        ? ', erreurs : ' + j.erreurs.map(e => e.phase + (e.status ? ' HTTP ' + e.status : '') +
+            (e.code ? ' [' + e.code + ']' : '') + ' ' + e.message).join(' | ')
+        : '')));
+  }
+  lignes.push('(Aucune clé API et aucun texte du cours dans ce diagnostic.)');
+  return lignes.join('\n');
 }
 /* Dépose des résultats validés dans la relecture du Studio IA de la matière
    (même clé que le Studio) : rien n'entre dans la banque sans accord. */
@@ -10568,6 +10754,7 @@ function App() {
     [fcd, setFcd] = useState(null),
     [replaceDemo, setReplaceDemo] = useState(true),
     [pipeline, setPipeline] = useState(null),
+    [iaFail, setIaFail] = useState(null),
     [versionsOpen, setVersionsOpen] = useState(false),
     [dirtyPrompt, setDirtyPrompt] = useState(null),
     [infoOpen, setInfoOpen] = useState(false),
@@ -10948,6 +11135,49 @@ function App() {
     const duree = kind === 'err' ? Math.max(7000, Math.min(15000, msg.length * 90))
       : Math.max(4000, Math.min(9000, msg.length * 70));
     setTimeout(() => setT(t => t.filter(x => x.id !== id)), duree);
+  };
+  /* Échec IA expliqué sur place (terrain 16/12) : raisons en clair,
+     réessai en un appui (demande réduite), diagnostic copiable sans clé
+     ni cours, et proposition explicite gemini-2.5-flash si Pro échoue —
+     jamais de bascule silencieuse. */
+  const renderIaFail = () => {
+    if (!iaFail) return null;
+    const h = React.createElement;
+    const copier = async () => {
+      try {
+        await navigator.clipboard.writeText(iaFail.diagnostic || '');
+        toast('Diagnostic copié : colle-le dans ton message (aucune clé, aucun cours dedans).');
+      } catch {
+        toast('Copie impossible ici : sélectionne le texte du diagnostic ci-dessous.');
+      }
+    };
+    const essayerFlash = () => {
+      setAiCfg(cfg => ({ ...cfg, models: { ...cfg.models, gemini: 'gemini-2.5-flash' } }));
+      toast('Modèle Gemini réglé sur gemini-2.5-flash. Relance la génération : elle repart en petit lot.');
+      setIaFail(null);
+    };
+    return h("div", { className: "fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-3",
+      style: { background: 'rgba(0,0,0,.55)' }, role: "dialog", "aria-modal": "true",
+      "aria-label": iaFail.titre },
+      h("div", { className: "card w-full max-w-lg p-5 space-y-3", style: { maxHeight: '88vh', overflowY: 'auto' } },
+        h("h2", { className: "text-lg font-semibold" }, iaFail.titre),
+        (iaFail.raisons || []).map((r, i) => h("p", { key: i, className: "text-sm" }, r)),
+        iaFail.provider === 'gemini' && /pro/i.test(iaFail.model || '') &&
+          h("p", { className: "text-sm mu" },
+            'Tu utilises gemini-2.5-pro : sa réflexion et ses limites gratuites rendent la génération fragile. ' +
+            'gemini-2.5-flash est en général plus rapide et plus généreux pour générer des QCM.'),
+        h("details", null,
+          h("summary", { className: "text-sm cursor-pointer" }, 'Diagnostic technique (sans clé, sans cours)'),
+          h("pre", { className: "text-xs mt-2", style: { whiteSpace: 'pre-wrap', wordBreak: 'break-word' } }, iaFail.diagnostic || '')),
+        h("div", { className: "flex gap-2 flex-wrap" },
+          iaFail.retry && h("button", { type: "button", className: "btn pri",
+            onClick: () => { const r = iaFail.retry; setIaFail(null); r(); } },
+            'Réessayer (demande réduite)'),
+          iaFail.provider === 'gemini' && /pro/i.test(iaFail.model || '') &&
+            h("button", { type: "button", className: "btn", onClick: essayerFlash },
+              'Passer à gemini-2.5-flash'),
+          h("button", { type: "button", className: "btn", onClick: copier }, 'Copier le diagnostic'),
+          h("button", { type: "button", className: "btn", onClick: () => setIaFail(null) }, 'Fermer'))));
   };
   const renderToasts = () => React.createElement("div", {
     className: "fixed bottom-4 right-4 lex-toasts z-[60] flex flex-col gap-2",
@@ -11635,7 +11865,7 @@ function App() {
      obligatoire, items validés déposés en RELECTURE du Studio IA.
      Rien n'est intégré à la banque, et le texte du cours n'est jamais
      remplacé par une réécriture IA. */
-  const runAiEnhancementOnFullText = async (rawFullText, fileName, subjectSnap, shouldReplaceBase, baseSnapshotData, consent) => {
+  const runAiEnhancementOnFullText = async (rawFullText, fileName, subjectSnap, shouldReplaceBase, baseSnapshotData, consent, opts = {}) => {
     if (!consent || !Array.isArray(consent.allowedProviders) || !consent.allowedProviders.length) return;
     if (!hasActiveAiKey(aiCfg)) return;
     const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
@@ -11658,15 +11888,14 @@ function App() {
     }, 500);
     try {
       const bank = (ws.states[subjectSnap.id] && ws.states[subjectSnap.id].data) || baseSnapshotData || {};
-      const nbChunks = Math.max(1, LexIaCore.splitChunks(rawFullText, { targetSize: 9000 }).length);
+      /* Terrain 16/12 : premier lancement = petit lot ciblé (voir
+         enhanceCurrentWithAi). Défaut import : demande modérée, jamais
+         les anciens 111 items en un appui. */
+      const counts = opts.counts || { quiz: 18, flashcards: 12, casPratiques: 2 };
       const out = await lexIaGenerateItems({
         subject: subjectSnap.name,
         sourceText: rawFullText,
-        counts: {
-          quiz: Math.min(60, 15 * nbChunks),
-          flashcards: Math.min(45, 10 * nbChunks),
-          casPratiques: Math.min(6, 2 * nbChunks)
-        },
+        counts,
         bank,
         signal: controller.signal,
         onProgress: ({ done, total, label }) => setPipeline(p => p ? {
@@ -11690,7 +11919,40 @@ function App() {
           return r;
         }
       });
-      if (!out.results.length) throw new Error('L’IA n’a produit aucun item exploitable (voir les raisons dans le Studio IA).');
+      if (!out.results.length || !out.acceptes) {
+        /* Échec honnête, raisons SUR PLACE (terrain 16/12) : distinguer
+           connexion/quota, réponse vide/tronquée, items rejetés. Les
+           rejetés partent quand même en relecture avec leurs raisons. */
+        if (out.results.length) lexIaDepositReview(subjectSnap.id, out.results);
+        const raisons = [];
+        (out.echecs || []).slice(0, 3).forEach(e => raisons.push(
+          (e.status === 429 ? 'Quota/limite du fournisseur (HTTP 429) : ' : '') + e.erreur));
+        if (out.results.length && !out.acceptes) {
+          const agg = Object.entries((out.diagnostic && out.diagnostic.raisonsRejet) || {})
+            .map(([k, v]) => k + ' ×' + v).join(', ');
+          raisons.push('L’IA a proposé ' + out.results.length + ' item(s), mais aucun n’a passé les contrôles' +
+            (agg ? ' (' + agg + ')' : '') + '. Ils sont en relecture (Studio IA) avec la raison pour chacun.');
+        }
+        if (!raisons.length) raisons.push('L’IA a répondu sans item exploitable (réponse vide ou illisible).');
+        const countsReduits = {
+          quiz: counts.quiz ? Math.max(3, Math.ceil(counts.quiz / 2)) : 0,
+          flashcards: counts.flashcards ? Math.max(3, Math.ceil(counts.flashcards / 2)) : 0,
+          casPratiques: counts.casPratiques ? 1 : 0
+        };
+        setIaFail({
+          titre: out.results.length ? 'Items proposés, aucun validé' : 'La génération n’a rien produit cette fois',
+          raisons,
+          diagnostic: lexIaDiagnosticText({ provider: activeProv,
+            model: (aiCfg.models && aiCfg.models[activeProv]) || '', counts, out,
+            contexte: opts.kindLabel || 'cours entier' }),
+          provider: activeProv,
+          model: (aiCfg.models && aiCfg.models[activeProv]) || '',
+          retry: () => runAiEnhancementOnFullText(rawFullText, fileName, subjectSnap,
+            shouldReplaceBase, baseSnapshotData, consent,
+            { ...opts, counts: countsReduits })
+        });
+        return;
+      }
       const dep = lexIaDepositReview(subjectSnap.id, out.results);
       if (!dep.ok) toast('Attention : la relecture n’a pas pu être conservée dans le navigateur (quota). Les items risquent de disparaître à la fermeture.');
       setReplaceDemo(false);
@@ -11703,7 +11965,22 @@ function App() {
         toast('Génération IA annulée — cours local conservé');
       } else {
         console.warn('[LexOS] Génération guidée interrompue, maintien du cours local :', err);
-        toast('IA indisponible (' + (err?.message || 'erreur réseau') + ') — cours local prêt à l’emploi');
+        const counts = opts.counts || { quiz: 18, flashcards: 12, casPratiques: 2 };
+        setIaFail({
+          titre: [400, 401, 403, 404].includes(err?.status)
+            ? 'Le fournisseur a refusé la requête'
+            : err?.status === 429 ? 'Quota ou limite de débit atteint'
+            : 'La génération a échoué',
+          raisons: [String(err?.message || 'erreur réseau') +
+            ' — ton cours local est intact et utilisable.'],
+          diagnostic: lexIaDiagnosticText({ provider: activeProv,
+            model: (aiCfg.models && aiCfg.models[activeProv]) || '', counts,
+            erreur: err, contexte: opts.kindLabel || 'cours entier' }),
+          provider: activeProv,
+          model: (aiCfg.models && aiCfg.models[activeProv]) || '',
+          retry: () => runAiEnhancementOnFullText(rawFullText, fileName, subjectSnap,
+            shouldReplaceBase, baseSnapshotData, consent, opts)
+        });
       }
     } finally {
       clearInterval(timer);
@@ -12866,11 +13143,11 @@ function App() {
     }), importPrev && /*#__PURE__*/React.createElement(ImportPreview, {
       prev: importPrev
     }), kbdOpen && React.createElement(ShortcutsModal, { close: () => setKbdOpen(false) }),
-    infoOpen && React.createElement(Phase6Modal, { X: { toast: toast, D: { flashcards: Object.values(ws.states || {}).flatMap(st => (st && st.data && st.data.flashcards) || []) }, S: { srs: {} }, ws: ws, openExport: () => setExportOpen(true), lexDcRecuperer: lexDcRecuperer }, close: () => setInfoOpen(false), initialTab: infoTab }), renderSheet(), saveBadge, renderTesteurs(), tabConflictModal, renderToasts());
+    infoOpen && React.createElement(Phase6Modal, { X: { toast: toast, D: { flashcards: Object.values(ws.states || {}).flatMap(st => (st && st.data && st.data.flashcards) || []) }, S: { srs: {} }, ws: ws, openExport: () => setExportOpen(true), lexDcRecuperer: lexDcRecuperer }, close: () => setInfoOpen(false), initialTab: infoTab }), renderSheet(), saveBadge, renderTesteurs(), tabConflictModal, renderIaFail(), renderToasts());
   }
 
   /* ===== VUE 2 : STUDIO D'UNE MATIÈRE SÉLECTIONNÉE ===== */
-  const enhanceCurrentWithAi = async () => {
+  const enhanceCurrentWithAi = async (kind = 'tout') => {
     if (!S?.rawSourceText) {
       toast('Importe d’abord un cours PDF, Word ou Texte');
       return;
@@ -12879,16 +13156,27 @@ function App() {
       openAiSettings(false);
       return;
     }
-    const blocs = LexIaCore.splitChunks(S.rawSourceText, { targetSize: 9000 }).length;
+    /* Terrain 16/12 : depuis un écran vide, générer d'abord un PETIT lot
+       du type demandé (avant : 60 QCM + 45 cartes + 6 cas en un appui,
+       échec total silencieux sur Gemini Pro). On pourra continuer ensuite
+       depuis le Studio IA. */
+    const presets = {
+      quiz: { counts: { quiz: 12, flashcards: 0, casPratiques: 0 }, label: '12 QCM' },
+      flashcards: { counts: { quiz: 0, flashcards: 12, casPratiques: 0 }, label: '12 flashcards' },
+      casPratiques: { counts: { quiz: 0, flashcards: 0, casPratiques: 3 }, label: '3 cas pratiques' },
+      tout: { counts: { quiz: 12, flashcards: 8, casPratiques: 1 }, label: 'un premier lot (12 QCM, 8 cartes, 1 cas)' }
+    };
+    const preset = presets[kind] || presets.tout;
+    const appels = Math.ceil(Object.values(preset.counts).reduce((a, b) => a + b, 0) / 5);
     const consent = await aiConsent({
-      titre: 'Générer QCM, cartes et cas sur tout le cours ?',
+      titre: 'Générer ' + preset.label + ' avec l’IA ?',
       texte: S.rawSourceText,
-      detail: 'le texte intégral du cours « ' + activeSubject.name + ' » (fichier « ' + (S.rawSourceName || 'Cours importé') + ' »), découpé en morceaux, pour générer QCM, flashcards et cas pratiques guidés (citations verbatim vérifiées) ; les items seront déposés en relecture dans le Studio IA — ton contenu actuel ne sera pas remplacé sans ton accord',
-      blocs,
-      maxTokensParBloc: 10000,
+      detail: 'le texte du cours « ' + activeSubject.name + ' » (fichier « ' + (S.rawSourceName || 'Cours importé') + ' »), découpé en morceaux, pour générer ' + preset.label + ' guidés (citations vérifiées) en environ ' + appels + ' appel(s) IA ; les items seront déposés en relecture dans le Studio IA — ton contenu actuel ne sera pas remplacé sans ton accord',
+      blocs: appels,
+      maxTokensParBloc: 6000,
       comptes: dataCounts(S.data),
       libelléBouton: 'Envoyer et générer',
-      motif: 'Avant génération IA sur le cours entier'
+      motif: 'Avant génération IA (' + preset.label + ')'
     });
     if (!consent) return;
     runAiEnhancementOnFullText(S.rawSourceText, S.rawSourceName || 'Cours importé', activeSubject, false, {
@@ -12900,7 +13188,7 @@ function App() {
       quiz: [],
       flashcards: [],
       casPratiques: []
-    }, consent);
+    }, consent, { counts: preset.counts, kindLabel: preset.label });
   };
 
   /* Relais IA granulaire par chapitre */
@@ -12953,8 +13241,8 @@ function App() {
         subject: activeSubject.name,
         sourceText: chapterPlainText,
         counts: chapterPlainText.length < 6000
-          ? { quiz: 8, flashcards: 6, casPratiques: 1 }
-          : { quiz: 15, flashcards: 10, casPratiques: 1 },
+          ? { quiz: 6, flashcards: 4, casPratiques: 1 }
+          : { quiz: 10, flashcards: 6, casPratiques: 1 },
         bank: S.data,
         signal: controller.signal,
         onProgress: ({ done, total, label }) => setPipeline(p => p ? {
@@ -12980,11 +13268,20 @@ function App() {
         }
       });
       if (!out.results.length) {
-        const raisons = (out.echecs || []).map(e => e.erreur).filter(Boolean).slice(0, 2).join(' ; ');
-        throw new Error('L’IA n’a rien renvoyé d’utilisable cette fois' +
-          (raisons ? ' (' + raisons + ')' : '') +
-          '. Ton cours n’a pas changé. Réessaie : la demande part plus petite, ' +
-          'ou ouvre le Studio IA pour générer pas à pas.');
+        setIaFail({
+          titre: 'La génération du chapitre n’a rien produit',
+          raisons: ((out.echecs || []).slice(0, 3).map(e => e.erreur).filter(Boolean).length
+            ? (out.echecs || []).slice(0, 3).map(e => e.erreur)
+            : ['L’IA a répondu sans item exploitable (réponse vide ou illisible).'])
+            .concat(['Ton cours n’a pas changé.']),
+          diagnostic: lexIaDiagnosticText({ provider: activeProv,
+            model: (aiCfg.models && aiCfg.models[activeProv]) || '',
+            counts: { chapitre: targetCh.chap }, out, contexte: 'chapitre' }),
+          provider: activeProv,
+          model: (aiCfg.models && aiCfg.models[activeProv]) || '',
+          retry: () => enhanceChapterWithAi(chapterId)
+        });
+        return;
       }
       const dep = lexIaDepositReview(activeSubject.id, out.results);
       if (!dep.ok) toast('Attention : la relecture n’a pas pu être conservée dans le navigateur (quota).');
@@ -13285,7 +13582,7 @@ function App() {
     X: X,
     close: () => setInfoOpen(false),
     initialTab: infoTab
-  }), renderToasts());
+  }), renderIaFail(), renderToasts());
 }
 
 /* ===== T1.1 — ÉCRAN « VERSIONS » (instantanés) ===== */
@@ -13915,7 +14212,7 @@ function SubjectHub({
     if (act.isEmpty) {
       progressLabel = /*#__PURE__*/React.createElement("span", {
         className: "gold font-semibold"
-      }, "Photographier ou importer ton cours →");
+      }, "Ouvrir la matière →");
     } else if (!act.started) {
       progressLabel = /*#__PURE__*/React.createElement("span", {
         className: "mu"
@@ -15226,10 +15523,10 @@ function Reader({
   if (!(X.D && X.D.cours || []).length) return React.createElement(LexV15Empty, {
     titre: 'Matière vide — à toi de rentrer ton cours',
     texte: 'Ajoute ton cours en quelques étapes simples : photographie les pages, importe un fichier (PDF, Word, texte) ou colle le texte. Sans IA, ça marche aussi ; avec ton IA connectée, elle peut mettre le cours en forme, seulement si tu es d’accord à chaque envoi.',
-    actions: [['Ajouter mon cours', () => X.openImport && X.openImport()],
-      ['Photographier le cours', () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan'))],
-      ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
-      ['Connecter mon IA', () => X.openAi && X.openAi()]]
+    actions: [['Photographier le cours', () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan'))],
+      ['Importer un fichier (PDF, Word…)', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+      ['Coller du texte', () => X.openImport && X.openImport(null, 'paste')],
+      [X.aiConnected ? 'Gérer mon IA' : 'Connecter mon IA', () => X.openAi && X.openAi()]]
   });
   return /*#__PURE__*/React.createElement(ReaderInner, {
     X: X,
@@ -15976,7 +16273,7 @@ function ReaderInner({
   if (noCh) return React.createElement(LexV15Empty, {
     titre: 'Aucun chapitre pour l’instant',
     texte: 'Importe un cours (photo, PDF, Word ou texte) pour commencer à lire et surligner.',
-    actions: [['Importer le cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))], ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))]]
+    actions: [['Photographier le cours', () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan'))], ['Importer un fichier (PDF, Word…)', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))], ['Coller du texte', () => X.openImport && X.openImport(null, 'paste')]]
   });
   /* ---- Masquer les notions clés (local intelligent ou IA, cache) ---- */
   const maskCacheKey = 'lexos_masques_v1_' + String(X.subjId || '') + '_' + gid;
@@ -17578,12 +17875,13 @@ function Quiz({
       titre: 'Aucun QCM pour l’instant',
       texte: 'Génère des QCM depuis ton cours avec une IA connectée, importe un cours, ou relis le cours en attendant. Rien n’est verrouillé : le cours reste entièrement disponible.',
       actions: D.cours.length ? [
-        ['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()],
+        ['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi('quiz')],
         ['Importer un cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
         ['Lire le cours', () => X.setView && X.setView('read')]
       ] : [
-        ['Photographier ou importer mon cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
-        ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+        ['Photographier le cours', () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan'))],
+        ['Importer un fichier (PDF, Word…)', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+        ['Coller du texte', () => X.openImport && X.openImport(null, 'paste')],
         ['Connecter mon IA', () => X.openAi && X.openAi()]
       ]
     });
@@ -18067,12 +18365,13 @@ function Cards({
       titre: 'Aucune flashcard pour l’instant',
       texte: 'Crée une carte depuis une sélection du cours, génère-en avec une IA connectée, ou importe un cours. Le cours reste entièrement disponible sans IA.',
       actions: D.cours.length ? [
-        ['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()],
+        ['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi('flashcards')],
         ['Lire le cours et sélectionner', () => X.setView && X.setView('read')],
         ['Importer un cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))]
       ] : [
-        ['Photographier ou importer mon cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
-        ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+        ['Photographier le cours', () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan'))],
+        ['Importer un fichier (PDF, Word…)', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+        ['Coller du texte', () => X.openImport && X.openImport(null, 'paste')],
         ['Connecter mon IA', () => X.openAi && X.openAi()]
       ]
     });
@@ -18190,7 +18489,7 @@ function Cards({
     className: "mu mb-3"
   }, S.processingMode === 'local_only' && D.flashcards.length === 0 ? 'Ton cours complet est disponible mot pour mot dans « Cours & Table des matières ». Connecte une IA pour générer automatiquement des flashcards sur ce cours.' : 'Aucune carte à réviser pour l’instant.'), S.processingMode === 'local_only' && D.flashcards.length === 0 ? /*#__PURE__*/React.createElement("button", {
     className: "btn pri",
-    onClick: () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()
+    onClick: () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi('flashcards')
   }, "⚡ Générer les flashcards avec l’IA") : /*#__PURE__*/React.createElement("button", {
     className: "btn pri",
     onClick: () => setMode('all')
@@ -18372,12 +18671,17 @@ function Cases({
     className: "text-sm mu mb-3"
   }, S.processingMode === 'local_only' ? 'En mode sans IA, seul le texte original structuré du PDF est affiché. Connecte une IA pour générer des cas pratiques corrigés à partir de ton cours.' : D.cours.length ? 'Aucun cas pratique disponible dans cette matière : génère-en avec ton IA connectée, depuis ton cours.' : 'Matière vide : photographie ou importe ton cours, puis connecte ton IA pour générer cas pratiques, QCM et flashcards.'), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 flex-wrap justify-center"
-  }, !D.cours.length && /*#__PURE__*/React.createElement("button", {
-    className: "btn pri",
-    onClick: () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))
-  }, "Photographier ou importer mon cours"), /*#__PURE__*/React.createElement("button", {
+  }, !D.cours.length && /*#__PURE__*/React.createElement(React.Fragment, null,
+    /*#__PURE__*/React.createElement("button", { className: "btn pri",
+      onClick: () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan')) },
+      "Photographier le cours"),
+    /*#__PURE__*/React.createElement("button", { className: "btn",
+      onClick: () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr')) },
+      "Importer un fichier (PDF, Word…)"),
+    /*#__PURE__*/React.createElement("button", { className: "btn",
+      onClick: () => X.openImport && X.openImport(null, 'paste') }, "Coller du texte")), /*#__PURE__*/React.createElement("button", {
     className: "btn" + (D.cours.length ? " pri" : ""),
-    onClick: () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()
+    onClick: () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi('casPratiques')
   }, "⚡ Générer les cas pratiques avec l’IA")));
   const curId = c.id;
   const cs = S.cases[curId] || {
@@ -18768,8 +19072,9 @@ function Repertoire({
       texte: 'Surligne et annote ton cours, importe un cours, ou génère les fiches avec une IA connectée. Les références détectées dans le cours apparaîtront ici sans IA.',
       actions: D.cours.length ? [['Lire et surligner le cours', () => X.setView && X.setView('read')],
         ['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()]]
-        : [['Photographier ou importer mon cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
-          ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+        : [['Photographier le cours', () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan'))],
+          ['Importer un fichier (PDF, Word…)', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+          ['Coller du texte', () => X.openImport && X.openImport(null, 'paste')],
           ['Connecter mon IA', () => X.openAi && X.openAi()]]
     });
   }
@@ -19473,10 +19778,11 @@ function Exam({
   if (D.quiz.length === 0) return React.createElement(LexV15Empty, {
     titre: 'Aucun QCM pour un examen blanc',
     texte: 'Génère des QCM depuis ton cours ou importe un cours, puis reviens composer ton épreuve chronométrée.',
-    actions: D.cours.length ? [['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()],
+    actions: D.cours.length ? [['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi('quiz')],
       ['Lire le cours', () => X.setView && X.setView('read')]]
-      : [['Photographier ou importer mon cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
-        ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+      : [['Photographier le cours', () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan'))],
+        ['Importer un fichier (PDF, Word…)', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
+        ['Coller du texte', () => X.openImport && X.openImport(null, 'paste')],
         ['Connecter mon IA', () => X.openAi && X.openAi()]]
   });
   if (!run) {
@@ -23134,17 +23440,24 @@ function LexImportAssistant(props) {
   const subjects = p.subjects || [];
   const states = p.states || {};
   const draft0 = (() => {
-    if (p.initialText || p.initialFile) return null;
+    if (p.initialText || p.initialFile ||
+      ['photo', 'file', 'paste'].includes(p.initialSource)) return null;
     try {
       const raw = safeStorage.get(LEX_IMPORT_DRAFT_KEY);
       const o = raw ? JSON.parse(raw) : null;
       return o && typeof o === 'object' && typeof o.text === 'string' && o.text.trim() ? o : null;
     } catch { return null; }
   })();
-  const [step, setStep] = useState(p.initialText ? 3 : (draft0 ? 3 : 1));
-  const [subjectId, setSubjectId] = useState(
-    p.initialSubjectId || (draft0 && draft0.subjectId) ||
-    (subjects.length === 1 ? subjects[0].id : null));
+  /* Action directe demandée par le bouton d'origine (terrain 2026-12-16 :
+     « Photographier le cours » et « Document existant » rouvraient le choix
+     au lieu d'agir). photo/file/paste = aller droit au but, sans re-choix. */
+  const initialAction = (!p.initialText && !p.initialFile &&
+    ['photo', 'file', 'paste'].includes(p.initialSource)) ? p.initialSource : null;
+  const initialSubjectId = p.initialSubjectId || (draft0 && draft0.subjectId) ||
+    (subjects.length === 1 ? subjects[0].id : null);
+  const [step, setStep] = useState(p.initialText ? 3
+    : ((initialAction || p.initialFile) && initialSubjectId ? 2 : (draft0 && !initialAction ? 3 : 1)));
+  const [subjectId, setSubjectId] = useState(initialSubjectId);
   const [text, setText] = useState(p.initialText || (draft0 && draft0.text) || '');
   const [name, setName] = useState(p.initialName || (draft0 && draft0.name) || '');
   const [pages, setPages] = useState(p.initialPages || (draft0 && draft0.pages) || 0);
@@ -23191,9 +23504,36 @@ function LexImportAssistant(props) {
   const close = () => { if (!busy && typeof p.onClose === 'function') p.onClose(); };
 
   const goSubjectStep = fromStep => { returnStepRef.current = fromStep; setStep(1); };
+  /* Déclenche directement l'action choisie par le bouton d'origine. */
+  const actionDoneRef = useRef(false);
+  const runInitialAction = sid => {
+    if (!initialAction || actionDoneRef.current) return;
+    actionDoneRef.current = true;
+    if (initialAction === 'photo') {
+      if (typeof p.onOpenAdvanced === 'function') p.onOpenAdvanced('photo', sid || subjectId);
+      return;
+    }
+    setStep(2);
+    setTimeout(() => {
+      if (initialAction === 'file' && inputRef.current) inputRef.current.click();
+      if (initialAction === 'paste') {
+        const el = document.getElementById('lex-import-paste');
+        if (el) el.focus();
+      }
+    }, 80);
+  };
+  useEffect(() => {
+    if (p.initialFile && initialSubjectId && !p.initialText) {
+      const f = fileRef.current;
+      if (f) setTimeout(() => readFile(f), 60);
+    }
+    if (initialAction && initialSubjectId && !p.initialText) runInitialAction(initialSubjectId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const continueFromSubject = () => {
     if (!subject) { setError('Choisis d’abord la matière dans laquelle mettre ce cours.'); return; }
     setError('');
+    if (initialAction && !text.trim()) { runInitialAction(subject.id); return; }
     if (text.trim()) { setStep(3); return; }
     setStep(2);
     if (fileRef.current) {
