@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>LexOS Studio — Version testeurs 16/12/2026 v3</title>
-<!-- LexOS Studio v15.3 · testeurs 16/12/2026 — VERSION TESTEURS (base v15, 2 matières vides, génération chapitre par chapitre, modèles Gemini à jour) — fichier autonome. Bibliothèques embarquées et licences :
+<!-- LexOS Studio v15.4 · testeurs 16/12/2026 — VERSION TESTEURS (base v15, 2 matières vides, génération chapitre par chapitre, modèles Gemini à jour) — fichier autonome. Bibliothèques embarquées et licences :
   React + ReactDOM 18.3.1 — MIT (notices dans les bundles).
   pdf.js + worker 3.11.174, Mozilla — Apache-2.0 (notices dans les bundles).
   Mammoth (version exacte inconnue dans le bundle) — BSD-2-Clause :
@@ -1061,6 +1061,79 @@ body.lex15-locked{overflow:hidden}
 .lex-modal-scroll{max-height:calc(var(--vvh,100dvh) - 24px);overflow-y:auto;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media print{.lex-fenetre-pied{display:none!important}}
+
+/* ===== v15.4 — Fenêtres entièrement visibles sur Android =====
+   Terrain 16/12 : la fenêtre d'échec de génération débordait en bas,
+   « Copier le diagnostic » et « Fermer » coupés sous la barre de
+   navigation basse. Causes : (1) sa classe de z-index arbitraire n existe pas dans le
+   CSS Tailwind figé (z-index auto -> la nav basse, z-40, passait
+   par-dessus) ; (2) aucune réserve pour la barre de navigation basse
+   de l'app ni pour la safe-area Android (viewport-fit=cover).
+   Règle désormais pour TOUTES les fenêtres : voile borné à la hauteur
+   visible réelle (--vvh), réserve basse = nav de l'app + safe-area,
+   panneau max-height 100% du voile, corps défilant interne, pied
+   d'actions fixe toujours entièrement visible, boutons enroulés ou
+   empilés sur petit écran, cibles >= 48 px. */
+:root{--lex-nav-reserve:calc(84px + var(--sab,0px))}
+@media(min-width:900px){:root{--lex-nav-reserve:calc(96px + var(--sab,0px))}}
+@media(min-width:1024px){:root{--lex-nav-reserve:calc(16px + var(--sab,0px))}}
+.lex-voile{position:fixed;inset:0;height:var(--vvh,100dvh);max-height:100dvh;
+  z-index:70;display:flex;align-items:flex-end;justify-content:center;
+  box-sizing:border-box;padding:10px;padding-top:calc(10px + var(--sat,0px));
+  padding-bottom:var(--lex-nav-reserve)}
+@media(min-width:640px){.lex-voile{align-items:center}}
+.lex-voile>*{max-height:100%!important;min-height:0;min-width:0}
+.lex15-veil,.lex-testeurs-veil,.lex-import-veil,.lex13-veil{
+  height:var(--vvh,100dvh);max-height:100dvh;box-sizing:border-box;
+  padding:10px;padding-top:calc(10px + var(--sat,0px));
+  padding-bottom:var(--lex-nav-reserve);z-index:70}
+.lex13-veil{align-items:flex-end}
+.lex-fenetre{display:flex;flex-direction:column;overflow:hidden;
+  max-height:min(100%,calc(var(--vvh,100dvh) - var(--lex-nav-reserve) - 10px))}
+.lex-fenetre-corps{overflow-y:auto;flex:1 1 auto;min-height:0}
+.lex-fenetre-pied{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:8px}
+.lex-fenetre-pied .btn{flex:1 1 150px;min-height:48px;white-space:normal}
+.lex-modal-scroll{max-height:min(100%,calc(var(--vvh,100dvh) - var(--lex-nav-reserve) - 10px));
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.lex13-sheet,.lex15-panel{max-height:min(100%,calc(var(--vvh,100dvh) - var(--lex-nav-reserve) - 10px));
+  overflow-y:auto;overscroll-behavior:contain}
+.lex13-sheet{border-radius:20px}
+.lex-testeurs-feuille{max-height:min(100%,calc(var(--vvh,100dvh) - var(--lex-nav-reserve) - 10px))}
+.lex-testeurs-pied{flex:0 0 auto}
+.lex-testeurs-pied .btn{flex:1 1 150px;min-height:48px;white-space:normal}
+.lex-import-panel{display:flex;flex-direction:column;overflow:hidden;
+  max-height:min(100%,calc(var(--vvh,100dvh) - var(--lex-nav-reserve) - 10px))}
+.lex-import-corps{overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0;
+  -webkit-overflow-scrolling:touch}
+.lex-import-nav{position:sticky;bottom:0;background:var(--sf);z-index:2;
+  padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.lex-import-nav .btn{min-height:48px;flex:1 1 150px;white-space:normal}
+/* Pied collé dans un panneau défilant (connexion IA, aide, création de
+   matière) : toujours visible en bas du panneau, au-dessus de la nav. */
+.lex-pied-colle{position:sticky;bottom:0;background:var(--sf);z-index:2;
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding-top:10px;padding-bottom:10px;margin-top:12px;
+  border-top:1px solid var(--bd)}
+.lex-pied-colle .btn{min-height:48px;flex:1 1 150px;white-space:normal}
+.lex15-actions{position:sticky;bottom:0;background:var(--sf);z-index:2;
+  padding-top:8px;padding-bottom:8px}
+.lex15-actions .btn{min-height:48px}
+/* Encart « Ajouter une matière » du portail (v15.4, demande testeurs) */
+.lex-ajout-matiere{display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  width:100%;min-height:120px;padding:18px;text-align:left;cursor:pointer;
+  border:2px dashed var(--gold);border-radius:16px;background:var(--sf);color:var(--tx);
+  font:inherit}
+.lex-ajout-matiere:hover{background:var(--hov)}
+.lex-ajout-matiere .lex-ajout-titre{font-size:1.15rem;font-weight:700}
+.lex-ajout-matiere .lex-ajout-texte{color:var(--mu);font-size:.92rem;line-height:1.5}
+.lex-ajout-matiere .lex-ajout-btn{min-height:48px;margin-top:6px}
+@media print{.lex-voile,.lex-ajout-matiere{display:none!important}}
+.lex15-panel.lex-fenetre,.lex-testeurs-feuille{overflow:hidden;display:flex;flex-direction:column}
+.lex-focus{z-index:60}
+.lex-voile>.card,.lex-voile>form{overflow-y:auto;overscroll-behavior:contain}
+.lex-voile>.card.lex-fenetre{overflow:hidden}
+.lex-kbd-bd{padding-bottom:var(--lex-nav-reserve)!important;box-sizing:border-box}
+.lex-kbd{max-height:min(100%,calc(var(--vvh,100dvh) - var(--lex-nav-reserve) - 10px))!important}
 </style>
 </head>
 <body><div id="root"><div class="lex-loading" role="status">Chargement de LexOS Studio…</div></div>
@@ -1378,7 +1451,7 @@ const WORKSPACE_KEY = 'lexos_workspace_v4';
 const AI_KEY = 'lexos_ai_cfg';
 const DEMO_DISMISSED_KEY = 'lexos_ai_onboarding_dismissed';
 const BANNER_DISMISSED_KEY = 'lexos_hub_banner_dismissed';
-const APP_VERSION = '15.3 · testeurs 16/12/2026';
+const APP_VERSION = '15.4 · testeurs 16/12/2026';
 
 /* ===== T0.2 — ACCÈS SÛR AU STOCKAGE DU NAVIGATEUR (safeStorage) =====
    Tout accès à localStorage / sessionStorage passe par ici : try/catch systématique, repli sur une Map
@@ -4819,6 +4892,41 @@ function chunkCourseText(rawText, targetSize = 11000) {
 }
 
 /* ===== PROMPT SYSTÈME & APPELS API IA AVEC BASCULE AUTOMATIQUE ===== */
+/* v15.4 (terrain 16/12, HTTP 400 « Request contains an invalid
+   argument. » sur gemini-3.5-flash-lite) : les Gemini 3.x n'acceptent
+   PAS thinkingConfig.thinkingBudget (paramètre des 2.5) ; ils utilisent
+   thinkingLevel. Envoyer thinkingBudget: 0 à un 3.x = 400, envoyer les
+   deux paramètres ensemble = 400 aussi. Règles par génération :
+   - 3.5-flash-lite : thinkingLevel MINIMAL (accepté par ce modèle) ;
+   - autres 3.x (dont 3.8-flash, qui refuse MINIMAL) : LOW ;
+   - 2.5 en champ libre : thinkingBudget (Pro 1 024, jamais 0 ;
+     Flash/Flash-Lite 0) ;
+   - modèle libre inconnu : aucun paramètre de réflexion inventé.
+   Le plafond de sortie est relevé de 1 536 tokens quand une réflexion
+   résiduelle peut consommer le même budget que la réponse. */
+function lexGeminiGenerationConfig(model, maxTokens, minimal) {
+  const mdl = String(model || '').trim().replace(/^models\//, '');
+  const base = Math.max(256, Number(maxTokens) || 8192);
+  if (minimal) return { maxOutputTokens: base + 1536 };
+  const gc = { responseMimeType: 'application/json', temperature: 0.2,
+    maxOutputTokens: base + 1536 };
+  if (/^gemini-3(?:\.\d+)?-/i.test(mdl)) {
+    gc.thinkingConfig = { thinkingLevel:
+      /^gemini-3\.5-flash-lite/i.test(mdl) ? 'MINIMAL' : 'LOW' };
+  } else if (/^gemini-2\.5-/i.test(mdl)) {
+    if (/pro/i.test(mdl)) gc.thinkingConfig = { thinkingBudget: 1024 };
+    else if (/flash/i.test(mdl)) {
+      gc.thinkingConfig = { thinkingBudget: 0 };
+      gc.maxOutputTokens = base;
+    }
+  }
+  return gc;
+}
+/* Configuration du dernier appel IA (fournisseur, modèle, paramètres
+   hors clé et hors cours) + trace éventuelle du réessai 400 : lus par
+   callAiWithFallback et le diagnostic copiable. */
+let lexDernierAppelIa = null;
+
 /* v12 (étape 3) : ancien prompt système dupliqué supprimé — moteur unique LexIaCore. */
 async function callSingleProvider({
   provider,
@@ -4864,6 +4972,9 @@ async function callSingleProviderInner({
   if (!key) throw new Error('Clé API manquante pour ' + provider);
   if (!mdl) throw new Error('Nom du modèle manquant');
   if (provider === 'anthropic') {
+    const configAppelA = { fournisseur: provider, modele: mdl,
+      parametres: { max_tokens: maxTokens } };
+    lexDernierAppelIa = { configAppel: configAppelA, reessai400: null };
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       signal,
@@ -4887,6 +4998,7 @@ async function callSingleProviderInner({
     if (!res.ok) {
       const err = new Error(data?.error?.message || `Erreur Anthropic HTTP ${res.status}`);
       err.status = res.status;
+      err.configAppel = configAppelA;
       throw lexEnrichirErreurModele(err, provider, mdl);
     }
     const txtA = (data.content || []).map(c => c.text || '').join('\n');
@@ -4914,6 +5026,11 @@ async function callSingleProviderInner({
         type: 'json_object'
       }
     };
+    const configAppelO = { fournisseur: provider, modele: mdl,
+      parametres: raisonnement
+        ? { max_completion_tokens: maxTokens, response_format: 'json_object' }
+        : { max_tokens: maxTokens, response_format: 'json_object' } };
+    lexDernierAppelIa = { configAppel: configAppelO, reessai400: null };
     const res = await fetch(endpoint, {
       method: 'POST',
       signal,
@@ -4927,6 +5044,7 @@ async function callSingleProviderInner({
     if (!res.ok) {
       const err = new Error(data?.error?.message || `Erreur ${provider} HTTP ${res.status}`);
       err.status = res.status;
+      err.configAppel = configAppelO;
       throw lexEnrichirErreurModele(err, provider, mdl);
     }
     const txtO = String(data.choices?.[0]?.message?.content || '')
@@ -4943,43 +5061,52 @@ async function callSingleProviderInner({
   }
   if (provider === 'gemini') {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent`;
-    const res = await fetch(url, {
-      method: 'POST',
-      signal,
-      headers: {
-        'content-type': 'application/json',
-        'x-goog-api-key': key
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{
-            text: systemPrompt
-          }]
+    const envoyer = async generationConfig => {
+      const res = await fetch(url, {
+        method: 'POST',
+        signal,
+        headers: {
+          'content-type': 'application/json',
+          'x-goog-api-key': key
         },
-        contents: [{
-          role: 'user',
-          parts: [{
-            text: userPrompt
-          }]
-        }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-          /* v15.3, modèles Gemini actuels : la réflexion consomme le même
-             budget que la réponse. « Rapide » (flash-lite) : réflexion
-             coupée (0) pour garder tout le budget à la réponse.
-             « Qualité » (3.8-flash, ex-Pro) : réflexion bornée à 1 024
-             tokens et plafond de sortie relevé d'autant. Un modèle libre
-             inconnu garde le comportement prudent (réflexion bornée). */
-          maxOutputTokens: /flash-lite/i.test(mdl) ? maxTokens : maxTokens + 1536,
-          thinkingConfig: { thinkingBudget: /flash-lite/i.test(mdl) ? 0 : 1024 }
-        }
-      })
-    });
-    const data = await res.json().catch(() => ({}));
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      return { res, data };
+    };
+    /* v15.4 : paramètres selon la génération du modèle (voir
+       lexGeminiGenerationConfig) — jamais thinkingBudget sur un 3.x. */
+    const gcInitiale = lexGeminiGenerationConfig(mdl, maxTokens, false);
+    let configAppel = { fournisseur: provider, modele: mdl, parametres: gcInitiale };
+    let reessai400 = null;
+    let { res, data } = await envoyer(gcInitiale);
+    /* Filet générique : un HTTP 400 INVALID_ARGUMENT peut venir d'un
+       paramètre optionnel refusé par ce modèle précis. UN seul réessai
+       automatique, même fournisseur et même contenu (déjà consenti),
+       avec la configuration minimale (ni réflexion, ni température, ni
+       type de réponse forcé). Pas de boucle : si ça échoue encore,
+       l'erreur remonte avec la trace complète pour le diagnostic. */
+    if (!res.ok && res.status === 400 &&
+        /INVALID_ARGUMENT|invalid argument/i.test(
+          String((data && data.error && data.error.status) || '') + ' ' +
+          String((data && data.error && data.error.message) || ''))) {
+      const gcMinimale = lexGeminiGenerationConfig(mdl, maxTokens, true);
+      reessai400 = { raison: 'HTTP 400 INVALID_ARGUMENT',
+        configurationInitiale: gcInitiale, configurationMinimale: gcMinimale };
+      ({ res, data } = await envoyer(gcMinimale));
+      reessai400.resultat = res.ok ? 'réussi' : 'échec HTTP ' + res.status;
+      configAppel = { fournisseur: provider, modele: mdl, parametres: gcMinimale };
+    }
+    lexDernierAppelIa = { configAppel, reessai400 };
     if (!res.ok) {
       const err = new Error(data?.error?.message || `Erreur Gemini HTTP ${res.status}`);
       err.status = res.status;
+      err.configAppel = configAppel;
+      err.reessai400 = reessai400;
       lexEnrichirErreurModele(err, provider, mdl);
       if (res.status === 429) {
         err.code = 'quota';
@@ -5000,6 +5127,8 @@ async function callSingleProviderInner({
             ? 'Gemini a bloqué la réponse (filtre de sécurité). Réessaie sur un autre passage du cours.'
             : 'Réponse IA vide' + (fr ? ' (' + fr + ')' : '') + ' : réessaie dans un instant.');
       err.code = fr === 'MAX_TOKENS' ? 'tronque' : (fr ? fr.toLowerCase() : 'reponse-vide');
+      err.configAppel = configAppel;
+      err.reessai400 = reessai400;
       throw err;
     }
     return txt;
@@ -5044,7 +5173,9 @@ async function callAiWithFallback({
       return {
         text,
         usedProvider: prov,
-        usedModel: aiCfg.models[prov] || AI_PROVIDERS[prov].models[0]
+        usedModel: aiCfg.models[prov] || AI_PROVIDERS[prov].models[0],
+        configAppel: lexDernierAppelIa ? lexDernierAppelIa.configAppel : null,
+        reessai400: lexDernierAppelIa ? lexDernierAppelIa.reessai400 : null
       };
     } catch (err) {
       if (err?.name === 'AbortError') throw err;
@@ -9557,7 +9688,11 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
   });
   const erreurInfo = (e, phase) => ({ phase,
     status: (e && e.status) || null, code: (e && e.code) || null,
-    message: String((e && e.message) || e).slice(0, 300) });
+    message: String((e && e.message) || e).slice(0, 300),
+    /* v15.4 : configuration d'appel envoyée (hors clé et hors cours)
+       et trace du réessai 400, pour le diagnostic copiable. */
+    configAppel: (e && e.configAppel) || null,
+    reessai400: (e && e.reessai400) || null });
 
   for (const job of jobs) {
     if (doneIds.has(job.id)) { job.status = 'done'; continue; }
@@ -9583,6 +9718,8 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
         const res = await callAi(prompt.system, prompt.user, 4500);
         raw = (res && res.text) || '';
         journal.reponseLongueur = raw.length;
+        if (res && res.configAppel) journal.configAppel = res.configAppel;
+        if (res && res.reessai400) journal.reessai400 = res.reessai400;
         quotasConsecutifs = 0;
       } catch (e) {
         if (e && e.name === 'AbortError') { paused = true; pauseRaison = 'annule'; break; }
@@ -9698,6 +9835,13 @@ function lexIaDiagnosticText({ provider = '', model = '', counts = {}, out = nul
   if (erreur) lignes.push('Erreur : ' + String(erreur.message || erreur).slice(0, 400) +
     (erreur.status ? ' (HTTP ' + erreur.status + ')' : '') +
     (erreur.code ? ' [code ' + erreur.code + ']' : ''));
+  /* v15.4 : configuration d'appel réellement envoyée (modèle et
+     paramètres, jamais la clé ni le cours) + trace du réessai 400. */
+  const ligneConfig = c => c ? 'Configuration envoyée : ' + JSON.stringify(c) : null;
+  const ligneReessai = r => r ? 'Réessai configuration minimale après ' +
+    (r.raison || 'HTTP 400') + ' : ' + JSON.stringify(r) : null;
+  if (erreur && erreur.configAppel) lignes.push(ligneConfig(erreur.configAppel));
+  if (erreur && erreur.reessai400) lignes.push(ligneReessai(erreur.reessai400));
   if (out) {
     lignes.push('Morceaux : ' + out.chunks + ' · Appels prévus : ' + out.calls +
       ' · Items reçus : ' + out.results.length + ' · Acceptés : ' + out.acceptes +
@@ -9710,14 +9854,22 @@ function lexIaDiagnosticText({ provider = '', model = '', counts = {}, out = nul
       lignes.push('Raisons de rejet : ' + Object.entries(diag.raisonsRejet)
         .map(([k, v]) => k + ' ×' + v).join(', '));
     }
-    (diag.appels || []).forEach(j => lignes.push('Appel ' + j.appel +
-      ' (morceau ' + j.morceau + ') : demandé ' + j.itemsDemandes +
-      ', parsé ' + j.itemsParses + ', accepté ' + j.acceptes +
-      (j.reponseLongueur != null ? ', réponse ' + j.reponseLongueur + ' car.' : '') +
-      (j.erreurs && j.erreurs.length
-        ? ', erreurs : ' + j.erreurs.map(e => e.phase + (e.status ? ' HTTP ' + e.status : '') +
-            (e.code ? ' [' + e.code + ']' : '') + ' ' + e.message).join(' | ')
-        : '')));
+    (diag.appels || []).forEach(j => {
+      lignes.push('Appel ' + j.appel +
+        ' (morceau ' + j.morceau + ') : demandé ' + j.itemsDemandes +
+        ', parsé ' + j.itemsParses + ', accepté ' + j.acceptes +
+        (j.reponseLongueur != null ? ', réponse ' + j.reponseLongueur + ' car.' : '') +
+        (j.erreurs && j.erreurs.length
+          ? ', erreurs : ' + j.erreurs.map(e => e.phase + (e.status ? ' HTTP ' + e.status : '') +
+              (e.code ? ' [' + e.code + ']' : '') + ' ' + e.message).join(' | ')
+          : ''));
+      const cfgJ = j.configAppel ||
+        (j.erreurs && j.erreurs.find(e => e.configAppel) || {}).configAppel;
+      const reJ = j.reessai400 ||
+        (j.erreurs && j.erreurs.find(e => e.reessai400) || {}).reessai400;
+      if (cfgJ) lignes.push('  ' + ligneConfig(cfgJ));
+      if (reJ) lignes.push('  ' + ligneReessai(reJ));
+    });
   }
   lignes.push('(Aucune clé API et aucun texte du cours dans ce diagnostic.)');
   return lignes.join('\n');
@@ -11029,7 +11181,7 @@ function LexModalManager() {
     /* v15 B2.1 : hauteur visible réelle (clavier virtuel) en variable CSS. */
     const vv = window.visualViewport;
     const onVv = () => { try { document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px'); } catch {} };
-    if (vv) { vv.addEventListener('resize', onVv); onVv(); }
+    if (vv) { vv.addEventListener('resize', onVv); vv.addEventListener('scroll', onVv); onVv(); }
     const onFocusIn = e => {
       const el = e.target;
       if (el && /INPUT|TEXTAREA|SELECT/.test(el.tagName) && el.closest && el.closest('.lex13-sheet,.lex15-panel,[aria-modal="true"]')) {
@@ -11038,7 +11190,7 @@ function LexModalManager() {
     };
     document.addEventListener('focusin', onFocusIn);
     sched();
-    return () => { mo.disconnect(); document.removeEventListener('keydown', onKey, true); removeEventListener('popstate', onPop); removeEventListener('resize', sched); document.removeEventListener('focusin', onFocusIn); if (vv) vv.removeEventListener('resize', onVv); if (raf) cancelAnimationFrame(raf); };
+    return () => { mo.disconnect(); document.removeEventListener('keydown', onKey, true); removeEventListener('popstate', onPop); removeEventListener('resize', sched); document.removeEventListener('focusin', onFocusIn); if (vv) { vv.removeEventListener('resize', onVv); vv.removeEventListener('scroll', onVv); } if (raf) cancelAnimationFrame(raf); };
   }, []);
   return null;
 }
@@ -11562,7 +11714,7 @@ function App() {
     };
     const modeleQualite = iaFail.provider === 'gemini' &&
       /3\.8-flash|pro/i.test(iaFail.model || '') && !remp;
-    return h("div", { className: "fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-3",
+    return h("div", { className: "lex-voile",
       style: { background: 'rgba(0,0,0,.55)' }, role: "dialog", "aria-modal": "true",
       "aria-label": iaFail.titre,
       onClick: e => { if (e.target === e.currentTarget) setIaFail(null); } },
@@ -11591,7 +11743,7 @@ function App() {
           h("button", { type: "button", className: "btn", onClick: () => setIaFail(null) }, 'Fermer'))));
   };
   const renderToasts = () => React.createElement("div", {
-    className: "fixed bottom-4 right-4 lex-toasts z-[60] flex flex-col gap-2",
+    className: "fixed bottom-4 right-4 lex-toasts flex flex-col gap-2",
     "aria-live": "polite", "aria-atomic": "false"
   }, toasts.map(t => React.createElement("div", {
     key: t.id, role: t.kind === 'err' ? 'alert' : 'status',
@@ -13310,8 +13462,8 @@ function App() {
     role: "dialog",
     "aria-modal": "true",
     "aria-label": "Conflit entre onglets LexOS",
-    style: { position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }
-  }, React.createElement("div", { className: "card", style: { maxWidth: 520, width: '100%', padding: 20 } },
+    className: 'lex-voile', style: { zIndex: 80, background: 'rgba(0,0,0,.45)' }
+  }, React.createElement("div", { className: "card lex-modal-scroll", style: { maxWidth: 520, width: '100%', padding: 20 } },
     React.createElement("h2", { style: { fontSize: '1.1rem', fontWeight: 700, marginBottom: 8 } }, "Un autre onglet LexOS a modifié ton espace"),
     React.createElement("p", { className: "text-sm", style: { marginBottom: 16 } },
       "Pour ne rien écraser en silence, tes modifications en attente sont suspendues. Choisis : recharger la version de l’autre onglet (tes modifications en attente seront abandonnées), garder les tiennes (l’autre version part en instantané « Versions »), ou fusionner si les matières modifiées sont différentes."),
@@ -14083,7 +14235,7 @@ function VersionsModal({
     refresh();
   }, []);
   return /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.6)'
     },
@@ -14091,7 +14243,7 @@ function VersionsModal({
   }, /*#__PURE__*/React.createElement("div", {
     className: "card p-5 max-w-lg w-full",
     style: {
-      maxHeight: '85dvh',
+      maxHeight: '100%',
       overflow: 'auto'
     },
     onClick: e => e.stopPropagation()
@@ -14174,7 +14326,7 @@ function ImportPreview({
     paras: [...c.paras, ...a[i].paras]
   } : c).filter((_, k) => k !== i));
   return /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-3",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.7)'
     },
@@ -14186,7 +14338,7 @@ function ImportPreview({
     "aria-modal": "true",
     "aria-label": "Aperçu de l'import",
     style: {
-      maxHeight: '92dvh',
+      maxHeight: '100%',
       display: 'flex',
       flexDirection: 'column'
     }
@@ -14335,7 +14487,7 @@ function ConfirmModal({
   };
   return /*#__PURE__*/React.createElement("div", {
     ref: root,
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     role: "dialog",
     "aria-modal": "true",
     "aria-label": conf.titre || 'Confirmation',
@@ -14396,7 +14548,7 @@ function DirtyModal({
   onStay
 }) {
   return /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.65)'
     },
@@ -14586,7 +14738,7 @@ function SubjectHub({
   }, /*#__PURE__*/React.createElement(Ic, {
     n: "plus",
     s: 15
-  }), /*#__PURE__*/React.createElement("span", null, "Nouvelle matière")), /*#__PURE__*/React.createElement("button", {
+  }), /*#__PURE__*/React.createElement("span", null, "Ajouter une matière")), /*#__PURE__*/React.createElement("button", {
     type: "button",
     className: "btn text-xs sm:text-sm",
     onClick: onExportAll,
@@ -14829,8 +14981,18 @@ function SubjectHub({
     }, act.nbCh, " chap. • ", act.nbQ, " QCM • ", act.nbFc, " cartes"),
     React.createElement("button", { type: "button", className: "btn text-xs", onClick: () => onSelect(subj.id),
       "aria-label": 'Ouvrir ' + subj.name }, progressLabel)));
-  })), adding && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+  }), React.createElement("button", {
+    type: "button",
+    className: "lex-ajout-matiere",
+    onClick: () => setAdding(true),
+    "aria-label": "Ajouter une matière"
+  },
+    React.createElement("span", { className: "lex-ajout-titre" }, "+ Ajouter une matière"),
+    React.createElement("span", { className: "lex-ajout-texte" },
+      "Crée une matière vide pour un autre cours — autant de matières que tu veux. " +
+      "Tu pourras y importer ton cours (photo, PDF, texte) et générer QCM et cartes avec ton IA."),
+    React.createElement("span", { className: "btn pri lex-ajout-btn" }, "Ajouter une matière"))), adding && /*#__PURE__*/React.createElement("div", {
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.65)'
     },
@@ -14993,7 +15155,12 @@ function AiModal({
     } catch (e) {
       setTestRes({
         ok: false,
-        msg: e?.message || 'Erreur inconnue',
+        msg: (e?.message || 'Erreur inconnue') +
+          (e && e.configAppel
+            ? ' Configuration envoyée : ' + JSON.stringify(e.configAppel) +
+              (e.reessai400 ? ' Réessai configuration minimale : ' +
+                JSON.stringify(e.reessai400) : '')
+            : ''),
         remplacement: (e && e.code === 'modele-ferme' && e.modeleRemplacement) || null
       });
     } finally {
@@ -15009,7 +15176,7 @@ function AiModal({
     close();
   };
   return /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.68)'
     },
@@ -15187,11 +15354,7 @@ function AiModal({
       onClick: () => { setModel(testRes.remplacement); setTestRes(null);
         toast('Modèle réglé sur ' + testRes.remplacement + '. Teste à nouveau ta clé.'); }
     }, 'Utiliser ' + testRes.remplacement)), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap gap-2 justify-between items-center mt-4 pt-3",
-    style: {
-      borderTop: '1px solid var(--bd)', position: 'sticky', bottom: 0,
-      background: 'var(--sf)', paddingBottom: 4
-    }
+    className: "lex-pied-colle justify-between items-center mt-4"
   }, /*#__PURE__*/React.createElement("button", {
     className: "btn",
     disabled: testing || !curKey.trim(),
@@ -15217,7 +15380,7 @@ function ProgressModal({
   const activeLabel = AI_PROVIDERS[pipeline.activeProvider]?.label || 'IA';
   return /*#__PURE__*/React.createElement("div", {
     "data-lex-noesc": "1",
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.72)'
     }
@@ -17205,7 +17368,7 @@ function ReaderInner({
   }, tailleTexte === 'tres-grand' ? 'A++' : tailleTexte === 'grand' ? 'A+' : tailleTexte === 'petit' ? 'A−' : 'A'), rec && React.createElement("button", {
       type: "button", className: "btn no-print", onClick: retirerDoc
     }, "Retirer le document d’origine")))), /*#__PURE__*/React.createElement("div", {
-    className: full ? 'fixed inset-0 z-[60] flex flex-col lex-focus' : '',
+    className: full ? 'fixed inset-0 flex flex-col lex-focus' : '',
     style: full ? {
       background: useSrc ? '#525659' : 'var(--bg)'
     } : undefined
@@ -17720,7 +17883,7 @@ function ReaderInner({
     },
     onClick: () => setRepOpen(true)
   }, "🔖 Repères (", bms.length + rev.length, ")"), repOpen && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.65)'
     },
@@ -17731,7 +17894,7 @@ function ReaderInner({
     "aria-modal": "true",
     "aria-label": "Repères",
     style: {
-      maxHeight: '85dvh',
+      maxHeight: '100%',
       overflow: 'auto'
     },
     onClick: e => e.stopPropagation()
@@ -17793,7 +17956,7 @@ function ReaderInner({
       whiteSpace: 'pre-wrap'
     }
   }, bubble.text))), annModal && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.65)'
     },
@@ -21672,7 +21835,7 @@ function Phase6Modal({
     toast('Export préparé');
   };
   return /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.65)'
     },
@@ -23454,7 +23617,9 @@ function LexImportAssistant(props) {
         busy === 'ia' && h('button', {
           type: 'button', className: 'btn lex-import-btn', onClick: cancelAi
         }, 'Arrêter l’IA et mettre en forme simplement')),
-      body));
+      /* v15.4 : corps défilant interne, en-tête et fermeture toujours
+         visibles au-dessus de la barre de navigation basse. */
+      h('div', { className: 'lex-import-corps' }, body)));
 }
 /* ===== LexOS Studio testeurs — lecteur intelligent =====
  * 1) « Masquer les notions clés » : sélection intelligente locale
@@ -23659,7 +23824,7 @@ function DataModal({
   };
   const st = [['Chapitres', D.cours.length], ['Articles', D.articles.length], ['Arrêts', D.arrets.length], ['QCM', D.quiz.length], ['Flashcards', D.flashcards.length]];
   return /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.6)'
     },
@@ -23829,7 +23994,7 @@ function FcModal({
     close();
   };
   return /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    className: "lex-voile",
     style: {
       background: 'rgba(0,0,0,.6)'
     },
