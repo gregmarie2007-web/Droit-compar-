@@ -987,6 +987,58 @@ body.lex15-locked{overflow:hidden}
 .lex-testeurs-assoc{display:grid;grid-template-columns:1fr;gap:14px}
 @media(min-width:768px){.lex-testeurs-assoc{grid-template-columns:1fr 1fr}}
 @media print{.lex-testeurs-veil,.lex-testeurs-avis{display:none!important}}
+
+/* ===== Assistant « Ajouter un cours » (parcours débutant) ===== */
+.lex-import-veil{background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;
+  padding:10px;padding-bottom:calc(10px + var(--sab,0px));z-index:45}
+@media(min-width:768px){.lex-import-veil{align-items:center}}
+.lex-import-panel{width:100%;max-width:680px;max-height:calc(var(--vvh,100dvh) - 20px);
+  overflow-y:auto;overscroll-behavior:contain;padding:18px;border-radius:16px}
+.lex-import-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.lex-import-title{margin:0;font-family:Georgia,"Noto Serif",serif;font-size:1.45rem}
+.lex-import-close{min-width:48px;min-height:48px;font-size:1.6rem;line-height:1;border-radius:10px;
+  border:1px solid var(--bd);background:var(--sf);color:var(--tx);cursor:pointer}
+.lex-import-close:disabled{opacity:.4}
+.lex-import-progress{height:8px;border-radius:99px;background:var(--hov,rgba(127,127,127,.25));
+  overflow:hidden;margin:10px 0 14px}
+.lex-import-progress i{display:block;height:100%;background:var(--gold);border-radius:99px;
+  transition:width .25s ease}
+.lex-import-h{font-size:1.25rem;margin:.2rem 0 .5rem}
+.lex-import-list{display:grid;gap:10px;margin:14px 0}
+.lex-import-choice{display:block;width:100%;text-align:left;min-height:60px;padding:.85rem 1rem;
+  margin:0 0 10px;border:1.5px solid var(--bd);border-radius:14px;background:var(--sf);
+  color:var(--tx);cursor:pointer;font:inherit}
+.lex-import-list .lex-import-choice{margin:0}
+.lex-import-choice.on{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 45%,transparent)}
+.lex-import-choice-t{display:block;font-weight:700;font-size:1.05rem}
+.lex-import-choice-d{display:block;color:var(--mu);font-size:.92rem;margin-top:3px;line-height:1.45}
+.lex-import-btn{min-height:48px;padding:.65rem 1rem;font-size:1rem}
+.lex-import-main{display:block;width:100%;margin:14px 0 10px;min-height:56px;font-size:1.05rem;white-space:normal}
+.lex-import-main2{display:block;width:100%;margin:0 0 10px;min-height:52px;white-space:normal}
+.lex-import-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.lex-import-next{margin-left:auto;min-width:150px}
+.lex-import-note{border:1px solid var(--bd);border-radius:12px;padding:.75rem .9rem;line-height:1.55;
+  background:color-mix(in srgb,var(--gold) 8%,var(--sf))}
+.lex-import-warn{border:1.5px solid var(--ko);border-radius:12px;padding:.75rem .9rem;line-height:1.55}
+.lex-import-subjectline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lex-import-label{display:block;font-weight:700;margin:14px 0 6px}
+.lex-import-textarea{display:block;width:100%;padding:.8rem;border:1px solid var(--bd);
+  border-radius:12px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;line-height:1.55}
+.lex-import-texte{min-height:240px}
+.lex-import-paste{margin-top:6px}
+.lex-import-details{margin-top:16px;border-top:1px solid var(--bd);padding-top:10px}
+.lex-import-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.lex-import-chapters{max-height:220px;overflow:auto;padding-left:1.4rem;line-height:1.7}
+.lex-import-busy{border:1px solid var(--gold);border-radius:12px;padding:.8rem .9rem;margin-bottom:12px}
+@media print{.lex-import-veil{display:none!important}}
+
+/* Lecteur compact : le cours d'abord (terrain 2026-12-15) */
+.lex-reader-crumb{padding-top:.3rem;padding-bottom:.3rem}
+.lex-reader-path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lex-reader-head{margin-bottom:.35rem;gap:.4rem}
+.lex-reader-title{font-size:1.15rem;line-height:1.25;min-width:0}
+.lex13-tools{margin:.1rem 0 .45rem}
+@media (max-width:640px){.lex-reader-title{font-size:1.05rem}}
 </style>
 </head>
 <body><div id="root"><div class="lex-loading" role="status">Chargement de LexOS Studio…</div></div>
@@ -4474,7 +4526,7 @@ const LocalCourseEngine = (() => {
 })();
 
 /* ===== EXTRACTION DE FICHIERS (PDF / DOCX / TXT / MD) ===== */
-async function extractFileText(file) {
+async function extractFileText(file, onProgress) {
   const name = (file.name || '').toLowerCase();
   if (name.endsWith('.pdf') || file.type === 'application/pdf') {
     if (!window.__lexEnsurePdf || !window.__lexEnsurePdf()) throw new Error('Lecteur PDF intégré indisponible dans ce navigateur.');
@@ -4483,9 +4535,13 @@ async function extractFileText(file) {
     try {
     /* v15 A10 : plafond explicite — au-delà, l'atelier Documents permet
        de choisir une plage de pages au lieu de geler le téléphone. */
-    if (pdf.numPages > 600) throw new Error('PDF de ' + pdf.numPages + ' pages : trop long pour une extraction en une fois. Ouvre Importer → Atelier d’import → Document existant et choisis une plage de pages (600 max par lot).');
+    if (pdf.numPages > 600) throw new Error('Ce PDF fait ' + pdf.numPages + ' pages : c’est trop long en une fois pour ton téléphone. Ouvre « Ajouter un cours » → options avancées → document, et choisis une partie des pages (600 maximum à la fois).');
     const pages = [];
     for (let p = 1; p <= pdf.numPages; p++) {
+      if (typeof onProgress === 'function') { try { onProgress({ page: p, total: pdf.numPages }); } catch {} }
+      /* Rendre la main à l'écran entre les pages : un gros PDF ne doit
+         pas geler le téléphone. */
+      if (p % 4 === 0) await new Promise(r => setTimeout(r, 0));
       const page = await pdf.getPage(p);
       const vp = page.getViewport({
         scale: 1
@@ -4730,7 +4786,11 @@ async function callSingleProviderInner({
         generationConfig: {
           responseMimeType: 'application/json',
           temperature: 0.2,
-          maxOutputTokens: maxTokens
+          maxOutputTokens: maxTokens,
+          /* Gemini 2.5 Flash « réfléchit » en consommant le budget de
+             sortie : réponses vides/tronquées sur les gros prompts.
+             Réflexion coupée pour nos sorties JSON guidées. */
+          ...(/flash/i.test(mdl) ? { thinkingConfig: { thinkingBudget: 0 } } : {})
         }
       })
     });
@@ -4740,7 +4800,16 @@ async function callSingleProviderInner({
       err.status = res.status;
       throw err;
     }
-    return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n') || '';
+    const txt = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n') || '';
+    if (!txt.trim()) {
+      const fr = data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || '';
+      const err = new Error(fr === 'MAX_TOKENS'
+        ? 'Réponse IA tronquée (limite de longueur atteinte) : réessaie, la demande sera réduite.'
+        : 'Réponse IA vide' + (fr ? ' (' + fr + ')' : '') + ' : réessaie dans un instant.');
+      err.code = 'reponse-vide';
+      throw err;
+    }
+    return txt;
   }
   throw new Error('Fournisseur IA inconnu');
 }
@@ -5311,7 +5380,7 @@ function StorageBanner() {
     onClick: () => exportLastWorkspace()
   }, "Exporter ce qui est disponible")));
 }
-function LexDocuments({ onImportText, ask }) {
+function LexDocuments({ onImportText, ask, askPromise, subjectName }) {
   const h = React.createElement;
   const [files, setFiles] = useState([]), [active, setActive] = useState(0), [text, setText] = useState(() => safeStorage.get('lexos_document_study_text') || ''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [pdfInfo, setPdfInfo] = useState(null), [start, setStart] = useState('1'), [end, setEnd] = useState('1'), [progress, setProgress] = useState(''), [historyVersion, setHistoryVersion] = useState(0), [ocrRaw, setOcrRaw] = useState(() => safeStorage.get('lexos_document_ocr_raw') || ''), [maskMode, setMaskMode] = useState(false), [sourcePage, setSourcePage] = useState(null);
   const pdfRef = useRef(null), inputRef = useRef(null), canvasRef = useRef(null), timerRef = useRef(null), undoRef = useRef([]), redoRef = useRef([]), textRef = useRef(text), workerRef = useRef(null), workerPromiseRef = useRef(null), paintingRef = useRef(false);
@@ -5470,24 +5539,29 @@ function LexDocuments({ onImportText, ask }) {
     finally { setBusy(false); setProgress(''); }
   };
   const transfer = async () => {
-    if (!text.trim()) { setNotice('Saisis ou extrais d’abord le texte à importer.'); return; }
-    if (ask) { const okT = await ask('Transférer ce texte vers la matière active ?', 'LexOS ouvrira son importeur de cours local, qui peut créer ou remplacer des éléments de la matière après confirmation.'); if (!okT) return; }
-    try { const file = new File([text], `Transcription_document_${new Date().toISOString().slice(0,10)}.txt`, { type: 'text/plain' }); await onImportText(file); setNotice('Transcription transmise à l’importeur de la matière active. Vérifie son aperçu et confirme les changements dans LexOS.'); }
-    catch (e) { setNotice(`Transfert non effectué : ${e?.message || 'erreur'}`); }
+    if (!text.trim()) { setNotice('Ajoute d’abord le texte de ton cours.'); return; }
+    const cible = subjectName || 'ta matière';
+    if (askPromise) {
+      const okT = await askPromise('Mettre ce texte dans « ' + cible + ' » ?',
+        'Tu pourras relire le texte, choisir la matière et décider de la mise en forme avant que quoi que ce soit soit ajouté à ton cours.', 'Continuer');
+      if (!okT) return;
+    }
+    try { const file = new File([text], `Texte_du_cours_${new Date().toISOString().slice(0,10)}.txt`, { type: 'text/plain' }); await onImportText(file); setNotice('C’est parti : suis les étapes pour mettre ce texte dans « ' + cible + ' ».'); }
+    catch (e) { setNotice(`Ça n’a pas marché : ${e?.message || 'erreur'}. Ton texte est toujours là, tu peux réessayer.`); }
   };
   const img = files[active];
   const style = { color: 'var(--tx)', background: 'var(--sf)', border: '1px solid var(--bd)', borderRadius: 14, padding: '1rem', marginBottom: '1rem' };
   const button = (label, fn, cls = 'btn', disabled = false) => h('button', { type: 'button', className: cls, onClick: fn, disabled }, label);
   return h('section', { className: 'lex-documents', style: { maxWidth: 900, margin: '0 auto' } },
-    h('div', { style }, h('div', { className: 'gold text-xs font-semibold uppercase tracking-wider' }, 'Atelier documentaire local'), h('h1', { style: { fontFamily: 'Georgia,"Noto Serif",serif', fontSize: '1.7rem', margin: '.25rem 0 .5rem' } }, 'Étudier un document juridique'), h('p', { className: 'mu text-sm' }, 'Importe des photos, un PDF ou un document Word. Les fichiers sont lus dans le navigateur sur cet appareil. Les pages scannées peuvent être reconnues par l’OCR imprimé intégré.')),
-    h('div', { style: { ...style, background: 'color-mix(in srgb, var(--gold) 11%, var(--sf))', borderColor: 'color-mix(in srgb, var(--gold) 45%, var(--bd))' }, role: 'note' }, h('strong', null, 'À savoir avant de commencer'), h('p', { className: 'text-sm', style: { marginTop: 5 } }, 'L’OCR imprimé fonctionne localement sur les images de cette page et les pages PDF scannées. DOCX, TXT et Markdown fournissent leur texte existant; l’écriture manuscrite n’est pas reconnue de façon fiable. Le fichier et son texte restent traités dans ce navigateur; ils ne sont pas envoyés au CDN. Le moteur et le modèle français sont téléchargés depuis un CDN lors du premier OCR, donc une connexion est nécessaire. Le fichier lui-même n’est pas conservé après fermeture.')),
-    h('div', { style }, h('h2', { className: 'font-semibold mb-2' }, '1 · Importer un document'), h('input', { ref: inputRef, type: 'file', accept: 'image/*,.pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document', multiple: true, hidden: true, onChange: e => processFile(e.target.files) }), button('Choisir photo, PDF, DOCX, TXT ou MD', () => inputRef.current?.click(), 'btn pri', busy), h('p', { className: 'mu text-xs mt-2' }, 'Images : jusqu’à 10 par sélection, 35 Mo chacune. PDF : limite de 150 Mo dans cet atelier pour limiter la mémoire utilisée. Les PDFs sont extraits par lots de 200 pages maximum.')),
-    pdfInfo && h('div', { style }, h('h2', { className: 'font-semibold mb-2' }, `2 · PDF chargé · ${pdfInfo.pages} pages`), h('p', { className: 'mu text-xs mb-2' }, pdfInfo.name), h('p', { className: 'mu text-xs mb-2' }, 'Pour écarter des annotations manuscrites, limite la plage à une seule page, affiche-la, masque les annotations au pinceau blanc puis lance l’OCR de cette page. Un lot de plusieurs pages n’applique pas de masques et ne sépare pas automatiquement l’écriture manuscrite.'), h('div', { className: 'flex flex-wrap items-end gap-2' }, h('label', { className: 'text-xs' }, 'Page de début', h('input', { className: 'input', type: 'number', min: 1, max: pdfInfo.pages, value: start, onChange: e => setStart(e.target.value), style: { display: 'block', width: 110, padding: 8, marginTop: 4 } })), h('label', { className: 'text-xs' }, 'Page de fin', h('input', { className: 'input', type: 'number', min: 1, max: pdfInfo.pages, value: end, onChange: e => setEnd(e.target.value), style: { display: 'block', width: 110, padding: 8, marginTop: 4 } })), button('Extraire la couche texte', extractPdfRange, 'btn', busy), button('OCR des pages scannées (200 max)', ocrPdfRange, 'btn pri', busy), button('Afficher la page début', previewPage, 'btn', busy)), h('p', { className: 'mu text-xs mt-2' }, 'Le PDF est parcouru page par page. Si une page n’a pas de couche texte, l’aperçu peut l’afficher, et l’OCR imprimé peut reconnaître le texte scanné.')),
-    img && h('div', { style }, h('h2', { className: 'font-semibold mb-2' }, 'Aperçu de la page'), files.length > 1 && h('div', { className: 'flex flex-wrap gap-1 mb-2' }, ...files.map((x, i) => button(`${i + 1}. ${x.name}`, () => setActive(i), 'btn text-xs'))), h('canvas', { ref: canvasRef, 'aria-label': 'Aperçu de la page pour OCR; dessine sur les annotations manuscrites à masquer', onPointerDown: maskPointer, onPointerMove: maskPointer, onPointerUp: maskPointer, onPointerCancel: maskPointer, style: { display: 'block', margin: 'auto', maxWidth: '100%', maxHeight: '55vh', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8, background: '#fff', touchAction: maskMode ? 'none' : 'pan-y', cursor: maskMode ? 'crosshair' : 'default' } }), h('div', { className: 'flex flex-wrap gap-2 mt-2' }, button(maskMode ? 'Terminer le masquage' : 'Masquer les annotations manuscrites', () => setMaskMode(!maskMode), 'btn', busy), button('Réinitialiser les masques', restoreImageCanvas, 'btn', busy), button('OCR imprimé de cette image/page', recognizeCurrentImage, 'btn pri', busy)), h('p', { className: 'mu text-xs mt-2' }, 'En mode masquage, trace en blanc sur les annotations manuscrites avant l’OCR. Cette exclusion est manuelle : le moteur ne sait pas séparer sûrement manuscrit et imprimé. L’original importé reste intact.')),
-    h('div', { style }, h('div', { className: 'flex items-center justify-between gap-2 mb-2' }, h('h2', { className: 'font-semibold' }, '3 · Transcription / texte extrait'), h('span', { className: 'mu text-xs' }, `${count} mots · ${text.length} caractères`)), h('textarea', { value: text, onChange: e => editText(e.target.value), placeholder: 'Le texte extrait d’un PDF textuel ou d’un DOCX apparaît ici. Pour une photo ou un PDF scanné, saisis ou colle ta transcription relue.', 'aria-label': 'Transcription du document', style: { width: '100%', minHeight: 240, resize: 'vertical', border: '1px solid var(--bd)', borderRadius: 10, padding: 12, color: 'var(--tx)', background: 'var(--bg)', lineHeight: 1.55, font: 'inherit' } }), ocrRaw && h('details', { style: { marginTop: 10 } }, h('summary', { className: 'mu text-sm' }, 'Afficher la transcription OCR brute (non modifiable)'), h('pre', { style: { whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 260, overflow: 'auto', padding: 10, border: '1px solid var(--bd)', borderRadius: 8 } }, ocrRaw)), h('div', { className: 'flex flex-wrap gap-2 mt-2' }, button('Annuler', () => { if (!undoRef.current.length) return; redoRef.current.push(textRef.current); writeText(undoRef.current.pop()); setHistoryVersion(v => v + 1); }, 'btn', !undoRef.current.length), button('Rétablir', () => { if (!redoRef.current.length) return; undoRef.current.push(textRef.current); writeText(redoRef.current.pop()); setHistoryVersion(v => v + 1); }, 'btn', !redoRef.current.length), button('Exporter TXT', () => download(text, 'txt', 'text/plain;charset=utf-8'), 'btn'), button('Exporter Markdown', () => download(`# Document juridique\n\n${text}\n`, 'md', 'text/markdown;charset=utf-8'), 'btn'), button('Importer dans la matière active', transfer, 'btn pri')),
+    h('div', { style }, h('div', { className: 'gold text-xs font-semibold uppercase tracking-wider' }, 'Options avancées — document'), h('h1', { style: { fontFamily: 'Georgia,"Noto Serif",serif', fontSize: '1.7rem', margin: '.25rem 0 .5rem' } }, 'Lire un document, page par page'), h('p', { className: 'mu text-sm' }, 'Choisis des photos, un PDF ou un document Word : tout est lu sur ton appareil. Quand ton texte est prêt, appuie sur « Mettre ce texte dans mon cours ».' + (subjectName ? ' Matière de destination : « ' + subjectName + ' » (modifiable à l’étape suivante).' : ''))),
+    h('div', { style: { ...style, background: 'color-mix(in srgb, var(--gold) 11%, var(--sf))', borderColor: 'color-mix(in srgb, var(--gold) 45%, var(--bd))' }, role: 'note' }, h('strong', null, 'Bon à savoir'), h('p', { className: 'text-sm', style: { marginTop: 5 } }, 'LexOS lit le texte imprimé de tes pages sur ton appareil. L’écriture manuscrite n’est pas lue de façon fiable : enlève tes annotations avant la lecture si tu ne veux pas les voir dans le texte. La première lecture de pages photographiées demande une connexion pour télécharger l’outil de lecture, une seule fois. Ton fichier n’est envoyé nulle part.')),
+    h('div', { style }, h('h2', { className: 'font-semibold mb-2' }, '1 · Choisir un document'), h('input', { ref: inputRef, type: 'file', accept: 'image/*,.pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document', multiple: true, hidden: true, onChange: e => processFile(e.target.files) }), button('Choisir une photo, un PDF, un Word ou un texte', () => inputRef.current?.click(), 'btn pri', busy), h('p', { className: 'mu text-xs mt-2' }, 'Images : jusqu’à 10 par sélection, 35 Mo chacune. PDF : limite de 150 Mo dans cet atelier pour limiter la mémoire utilisée. Les PDFs sont extraits par lots de 200 pages maximum.')),
+    pdfInfo && h('div', { style }, h('h2', { className: 'font-semibold mb-2' }, `2 · PDF chargé · ${pdfInfo.pages} pages`), h('p', { className: 'mu text-xs mb-2' }, pdfInfo.name), h('p', { className: 'mu text-xs mb-2' }, 'Pour écarter des annotations manuscrites, limite la plage à une seule page, affiche-la, masque les annotations au pinceau blanc puis lance l’OCR de cette page. Un lot de plusieurs pages n’applique pas de masques et ne sépare pas automatiquement l’écriture manuscrite.'), h('div', { className: 'flex flex-wrap items-end gap-2' }, h('label', { className: 'text-xs' }, 'Page de début', h('input', { className: 'input', type: 'number', min: 1, max: pdfInfo.pages, value: start, onChange: e => setStart(e.target.value), style: { display: 'block', width: 110, padding: 8, marginTop: 4 } })), h('label', { className: 'text-xs' }, 'Page de fin', h('input', { className: 'input', type: 'number', min: 1, max: pdfInfo.pages, value: end, onChange: e => setEnd(e.target.value), style: { display: 'block', width: 110, padding: 8, marginTop: 4 } })), button('Récupérer le texte des pages', extractPdfRange, 'btn', busy), button('Lire les pages photographiées (200 max)', ocrPdfRange, 'btn pri', busy), button('Afficher la page début', previewPage, 'btn', busy)), h('p', { className: 'mu text-xs mt-2' }, 'Le PDF est parcouru page par page. Si une page n’a pas de couche texte, l’aperçu peut l’afficher, et l’OCR imprimé peut reconnaître le texte scanné.')),
+    img && h('div', { style }, h('h2', { className: 'font-semibold mb-2' }, 'Aperçu de la page'), files.length > 1 && h('div', { className: 'flex flex-wrap gap-1 mb-2' }, ...files.map((x, i) => button(`${i + 1}. ${x.name}`, () => setActive(i), 'btn text-xs'))), h('canvas', { ref: canvasRef, 'aria-label': 'Aperçu de la page pour OCR; dessine sur les annotations manuscrites à masquer', onPointerDown: maskPointer, onPointerMove: maskPointer, onPointerUp: maskPointer, onPointerCancel: maskPointer, style: { display: 'block', margin: 'auto', maxWidth: '100%', maxHeight: '55vh', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8, background: '#fff', touchAction: maskMode ? 'none' : 'pan-y', cursor: maskMode ? 'crosshair' : 'default' } }), h('div', { className: 'flex flex-wrap gap-2 mt-2' }, button(maskMode ? 'Terminer' : 'Enlever les annotations manuscrites', () => setMaskMode(!maskMode), 'btn', busy), button('Tout remettre', restoreImageCanvas, 'btn', busy), button('Lire le texte de cette page', recognizeCurrentImage, 'btn pri', busy)), h('p', { className: 'mu text-xs mt-2' }, 'En mode masquage, trace en blanc sur les annotations manuscrites avant l’OCR. Cette exclusion est manuelle : le moteur ne sait pas séparer sûrement manuscrit et imprimé. L’original importé reste intact.')),
+    h('div', { style }, h('div', { className: 'flex items-center justify-between gap-2 mb-2' }, h('h2', { className: 'font-semibold' }, '3 · Voici le texte récupéré'), h('span', { className: 'mu text-xs' }, `${count} mots · ${text.length} caractères`)), h('textarea', { value: text, onChange: e => editText(e.target.value), placeholder: 'Le texte de ton document apparaîtra ici. Tu peux aussi coller le texte de ton cours.', 'aria-label': 'Texte récupéré de ton document', style: { width: '100%', minHeight: 240, resize: 'vertical', border: '1px solid var(--bd)', borderRadius: 10, padding: 12, color: 'var(--tx)', background: 'var(--bg)', lineHeight: 1.55, font: 'inherit' } }), ocrRaw && h('details', { style: { marginTop: 10 } }, h('summary', { className: 'mu text-sm' }, 'Détails techniques : texte brut de la lecture des pages'), h('pre', { style: { whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 260, overflow: 'auto', padding: 10, border: '1px solid var(--bd)', borderRadius: 8 } }, ocrRaw)), h('div', { className: 'flex flex-wrap gap-2 mt-2' }, button('Annuler', () => { if (!undoRef.current.length) return; redoRef.current.push(textRef.current); writeText(undoRef.current.pop()); setHistoryVersion(v => v + 1); }, 'btn', !undoRef.current.length), button('Rétablir', () => { if (!redoRef.current.length) return; undoRef.current.push(textRef.current); writeText(redoRef.current.pop()); setHistoryVersion(v => v + 1); }, 'btn', !redoRef.current.length), button('Exporter TXT', () => download(text, 'txt', 'text/plain;charset=utf-8'), 'btn'), button('Exporter Markdown', () => download(`# Document juridique\n\n${text}\n`, 'md', 'text/markdown;charset=utf-8'), 'btn'), button('Mettre ce texte dans mon cours' + (subjectName ? ' (« ' + subjectName + ' »)' : ''), transfer, 'btn pri')),
       h('p', { className: 'mu text-xs mt-2' }, 'Le transfert ouvre l’importeur habituel de LexOS. Relis son aperçu avant de confirmer; l’import du cours peut ajouter ou remplacer des données selon les choix présentés.')),
     (busy || notice) && h('div', { role: 'status', className: 'text-sm mb-3', style: { color: 'var(--gold)' } }, progress || notice),
-    h('p', { className: 'mu text-xs px-1' }, 'Limites : pas de HTR ni de séparation automatique fiable entre notes manuscrites et imprimé. Le masquage manuel est requis pour écarter les annotations; le traitement de longs PDF dépend de la mémoire et de la vitesse du téléphone. L’extraction des PDF dépend de leur couche texte; les fichiers très volumineux sont limités par la mémoire disponible du téléphone.'));
+    h('details', { className: 'mu text-xs px-1' }, h('summary', { style: { minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer' } }, 'Détails techniques'), h('p', null, 'L’écriture manuscrite n’est pas reconnue de façon fiable et ne se sépare pas automatiquement du texte imprimé : enlève tes annotations à la main avant la lecture. Les très longs PDF sont traités par parties, selon la mémoire de ton téléphone.')));
 }
 
 
@@ -7167,7 +7241,7 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
     } finally { setBusy(''); setOcrProgress(''); }
   }
   async function deletePack() {
-    if (X && X.ask) { const okP = await X.ask('Supprimer le pack OCR hors-ligne ?', 'Il est stocké sur cet appareil. L’OCR repassera par un téléchargement vérifié au prochain usage.'); if (!okP) return; }
+    if (X && X.askPromise) { const okP = await X.askPromise('Supprimer l’outil de lecture hors-ligne ?', 'Il est stocké sur cet appareil pour lire tes pages sans connexion. Si tu le supprimes, il faudra le retélécharger la prochaine fois. Tes pages et tes cours ne sont pas touchés.', 'Supprimer'); if (!okP) return; }
     try {
       const { ok } = await LexOcrService.deletePack();
       workerRef.current = null; workerModeRef.current = null;
@@ -7319,13 +7393,14 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
   }
   async function sendToImport() {
     if (!docText.trim()) { say('Aucun texte propre à envoyer : lance d’abord l’OCR.'); return; }
-    if (!onImportText) { say('Importeur de cours indisponible dans ce contexte. Exporte le .md/.txt puis importe-le depuis ta matière.'); return; }
-    if (X && X.ask) { const okE = await X.ask('Envoyer ce document propre vers l’import ?', 'Texte seul, sans images annotées, vers ta matière active. LexOS ouvrira son importeur habituel, avec aperçu avant confirmation.'); if (!okE) return; }
+    if (!onImportText) { say('Impossible de continuer ici. Exporte le texte, puis ajoute-le depuis ta matière avec « Ajouter un cours ».'); return; }
+    const cibleScan = (X && X.subjName) || 'ta matière';
+    if (X && X.askPromise) { const okE = await X.askPromise('Mettre ce texte dans « ' + cibleScan + ' » ?', 'Seul le texte part dans ton cours, sans les photos ni tes annotations. Tu pourras relire, changer de matière et choisir la mise en forme à l’étape suivante.', 'Continuer'); if (!okE) return; }
     try {
-      const file = new File([docText], `Document_propre_scan_${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
+      const file = new File([docText], `Texte_des_pages_${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
       await onImportText(file);
-      toast('Document propre transmis à l’importeur de cours.');
-    } catch (e) { fail('Transfert non effectué', e); }
+      toast('C’est parti : suis les étapes pour mettre ce texte dans « ' + cibleScan + ' ».');
+    } catch (e) { fail('Ça n’a pas marché, ton texte est toujours là', e); }
   }
   function applyDoubtCorrection() {
     if (!doubtEdit) return;
@@ -7357,8 +7432,8 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
       }),
       hint && h('span', { className: 'mu lex11-hint' }, hint));
   const stepDefs = [
-    { n: 1, label: 'Photographier' }, { n: 2, label: 'Nettoyer' },
-    { n: 3, label: 'OCR' }, { n: 4, label: 'Utiliser' }
+    { n: 1, label: 'Photographier' }, { n: 2, label: 'Enlever les annotations' },
+    { n: 3, label: 'Récupérer le texte' }, { n: 4, label: 'Mettre dans mon cours' }
   ];
   const ocrDone = pages.filter(p => p.ocrStatus === 'done').length;
   const doubtful = page ? C.doubtfulWords(page.ocrWords, 72) : [];
@@ -7371,10 +7446,10 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
     error: 'Stockage local indisponible pour le pack : ' + pack.error
   }[pack.state];
 
-  return h('section', { className: 'lex11-atelier', 'aria-label': 'Atelier Scan et OCR' },
+  return h('section', { className: 'lex11-atelier', 'aria-label': 'Photographier les pages de ton cours' },
     h('div', { className: 'card lex11-head' },
-      h('div', { className: 'gold lex11-kicker' }, 'Atelier Scan & OCR — local, sur ton appareil'),
-      h('h1', { className: 'lex11-title' }, 'Photographie ton cours, garde l’imprimé, envoie du texte propre à ton IA'),
+      h('div', { className: 'gold lex11-kicker' }, 'Photographier ton cours — sur ton appareil'),
+      h('h1', { className: 'lex11-title' }, 'Photographie tes pages, récupère le texte'),
       h('p', { className: 'mu lex11-sub' },
         'Photographie ou importe tes pages, écarte tes annotations colorées et manuscrites, lance l’OCR français sur l’appareil, puis envoie le ',
         h('strong', null, 'texte propre'), ' vers l’import du cours. Jamais d’images annotées par défaut : le texte est la voie principale, plus léger et sans tes notes personnelles.'),
@@ -7403,7 +7478,7 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
     ),
 
     restored && !pages.length && h('div', { className: 'card lex11-card', role: 'note' },
-      h('strong', null, 'Dernier texte OCR retrouvé'),
+      h('strong', null, 'Dernier texte récupéré retrouvé'),
       h('p', { className: 'mu lex11-sub' }, `Conservé le ${new Date(restored.savedAt).toLocaleString('fr-FR')} (texte seul, pas les photos). Tu peux le reprendre directement à l’étape 4.`),
       h('div', { className: 'lex11-row' },
         btn('Reprendre ce texte', () => { setDocText(restored.docText); setRestored(null); setStep(4); }, 'pri'),
@@ -7459,11 +7534,11 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
           btn('Aperçu plein écran de la page active', () => setFullscreen(true)),
           h('span', { className: 'mu lex11-hint' }, `Page active : ${active + 1} · ${page.name}${page.width ? ` · ${page.width}×${page.height}` : ''} · original conservé tel quel.`)),
         h('div', { className: 'lex11-row' },
-          btn('Continuer vers le nettoyage →', () => setStep(2), 'pri')))),
+          btn('Continuer : enlever les annotations →', () => setStep(2), 'pri')))),
 
     /* ===== Étape 2 : nettoyage ===== */
     step === 2 && h('div', { className: 'card lex11-card' },
-      h('h2', { className: 'lex11-h2' }, '2 · Nettoyer : ne garder que l’imprimé'),
+      h('h2', { className: 'lex11-h2' }, '2 · Enlever les annotations manuscrites'),
       !page && h('p', { className: 'mu lex11-empty' }, 'Aucune page dans la file. Reviens à l’étape 1 pour photographier ou importer tes pages.'),
       page && h('div', null,
         h('p', { className: 'mu lex11-sub' },
@@ -7514,13 +7589,13 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
           btn('Page suivante →', () => setActive(Math.min(pages.length - 1, active + 1)), '', active >= pages.length - 1),
           btn('Réglages appliqués à toutes les pages', () => toast('Les curseurs et le mode s’appliquent déjà à toutes les pages ; seuls gomme, exclusions, recadrage et rotation sont par page.'))),
         h('div', { className: 'lex11-row' },
-          btn('Continuer vers l’OCR →', () => setStep(3), 'pri')))),
+          btn('Continuer : récupérer le texte →', () => setStep(3), 'pri')))),
 
     /* ===== Étape 3 : OCR ===== */
     step === 3 && h('div', { className: 'card lex11-card' },
-      h('h2', { className: 'lex11-h2' }, '3 · OCR français, sur ton appareil'),
+      h('h2', { className: 'lex11-h2' }, '3 · Récupérer le texte des pages'),
       h('div', { className: 'lex11-pack', role: 'note' },
-        h('strong', null, 'Pack OCR hors-ligne'),
+        h('strong', null, 'Lire les pages sans connexion'),
         (!window.isSecureContext || !(window.crypto && window.crypto.subtle)) && h('p', { className: 'lex13-warn', role: 'status' },
           'OCR indisponible dans ce mode d’ouverture : LexOS est ouvert depuis les téléchargements (ou hors HTTPS), le navigateur y bloque la vérification d’intégrité du moteur OCR. Photographie, nettoyage des annotations et export du document propre fonctionnent ; pour l’OCR, ouvre LexOS depuis une adresse HTTPS (ou un fichier local de confiance sur ordinateur), installe le pack une fois, puis reviens ici.'),
         h('p', { className: 'mu lex11-sub' }, packLabel),
@@ -7531,8 +7606,8 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
           h('input', { type: 'checkbox', checked: withEng, onChange: e => setWithEng(e.target.checked) }),
           ' Inclure aussi l’anglais (citations, droit comparé)'),
         h('div', { className: 'lex11-row' },
-          btn(pack.state === 'ready' || pack.state === 'installed' ? 'Réinstaller / retester le pack' : 'Télécharger le pack hors-ligne', installPack, 'pri', busy === 'pack' || !window.isSecureContext || !(window.crypto && window.crypto.subtle)),
-          (pack.state === 'ready' || pack.state === 'installed') && btn('Supprimer le pack', deletePack, '', busy === 'pack'))),
+          btn(pack.state === 'ready' || pack.state === 'installed' ? 'Revérifier l’outil de lecture' : 'Télécharger l’outil de lecture (une fois)', installPack, 'pri', busy === 'pack' || !window.isSecureContext || !(window.crypto && window.crypto.subtle)),
+          (pack.state === 'ready' || pack.state === 'installed') && btn('Supprimer l’outil de lecture', deletePack, '', busy === 'pack'))),
       !pages.length && h('p', { className: 'mu lex11-empty' }, 'Aucune page à reconnaître. Reviens à l’étape 1.'),
       pages.length > 0 && h('div', null,
         h('div', { className: 'lex11-grid' },
@@ -7548,9 +7623,9 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
             ' Marqueurs [Page n] dans le texte')),
         h('p', { className: 'mu lex11-hint', role: 'status' }, `${ocrDone} / ${pages.length} page(s) déjà OCRisée(s) — la reprise ne retraite que les pages restantes.`),
         h('div', { className: 'lex11-row' },
-          btn(ocrDone ? 'OCR des pages restantes' : 'Lancer l’OCR', () => runOcr(true), 'pri', ocrRunning),
+          btn(ocrDone ? 'Lire les pages restantes' : 'Lire mes pages', () => runOcr(true), 'pri', ocrRunning),
           ocrDone > 0 && btn('Tout relancer', () => runOcr(false), '', ocrRunning),
-          ocrRunning && btn('Annuler l’OCR', cancelOcr)),
+          ocrRunning && btn('Arrêter la lecture', cancelOcr)),
         ocrProgress && h('p', { className: 'gold lex11-sub', role: 'status', 'aria-live': 'polite' }, ocrProgress),
         page && page.ocrStatus === 'done' && h('div', null,
           h('h3', { className: 'lex11-h3' }, `Texte brut de la page ${active + 1} (modifiable)`),
@@ -7578,7 +7653,7 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
 
     /* ===== Étape 4 : document propre ===== */
     step === 4 && h('div', { className: 'card lex11-card' },
-      h('h2', { className: 'lex11-h2' }, '4 · Ton document propre, prêt pour l’IA'),
+      h('h2', { className: 'lex11-h2' }, '4 · Voici le texte récupéré'),
       h('p', { className: 'mu lex11-sub' },
         'Texte structuré : paragraphes reconstruits, titres probables, en-têtes et numéros de page répétés retirés, césures recollées, corrections juridiques fréquentes appliquées. Relis-le : l’OCR reste faillible, surtout sur les noms propres, dates et numéros d’articles.'),
       h('div', { className: 'lex11-row' },
@@ -7594,11 +7669,11 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
         onChange: e => { setDocText(e.target.value); setDocDirty(true); }
       }),
       h('div', { className: 'lex11-row' },
-        btn('Envoyer vers l’import du cours', sendToImport, 'pri', !docText.trim()),
-        btn('Copier le document propre', copyDoc, '', !docText.trim()),
+        btn('Mettre ce texte dans mon cours', sendToImport, 'pri', !docText.trim()),
+        btn('Copier le texte', copyDoc, '', !docText.trim()),
         btn('Exporter .md', () => exportTextFile('md'), '', !docText.trim()),
         btn('Exporter .txt', () => exportTextFile('txt'), '', !docText.trim()),
-        btn('PDF propre des pages nettoyées', exportCleanPdf, '', !pages.length || busy === 'pdf-export')),
+        btn('PDF des pages sans annotations', exportCleanPdf, '', !pages.length || busy === 'pdf-export')),
       h('p', { className: 'mu lex11-hint' },
         'Le PDF propre contient les images nettoyées (sans annotations au mieux), utile pour relire ou archiver. Pour nourrir une IA, préfère le texte : plus léger, cherchable, et sans tes notes personnelles.'),
       h('div', { className: 'lex11-row' },
@@ -7608,7 +7683,7 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
             'aria-label': 'Taille cible des morceaux en caractères',
             onChange: e => setSetting('chunkChars', Math.max(1000, Number(e.target.value) || 9000))
           })),
-        btn(showChunks ? 'Masquer les morceaux' : 'Aperçu du découpage pour l’IA', () => setShowChunks(!showChunks), '', !docText.trim())),
+        btn(showChunks ? 'Masquer les parties' : 'Découper le texte pour une IA (avancé)', () => setShowChunks(!showChunks), '', !docText.trim())),
       showChunks && h('div', null,
         h('p', { className: 'mu lex11-hint' }, `${chunks.length} morceau(x), découpés par titres/sections avec chevauchement de contexte (~600 caractères repris). Envoie-les un par un à ton IA si le document entier dépasse sa fenêtre.`),
         chunks.map(c => h('details', { key: c.index, className: 'lex11-chunk' },
@@ -8316,15 +8391,63 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
     return JSON.parse(cleaned);
   }
   const asArray = v => (Array.isArray(v) ? v : []);
+  /* Sauvetage terrain (enrichissement de chapitre « aucun item
+     exploitable ») : les modèles renvoient souvent des alias de champs
+     (question/options/réponse, recto/verso), un tableau mixte items[],
+     ou une racine imbriquée. On normalise au lieu de tout jeter ; la
+     validation stricte reste ensuite juge de la qualité. */
+  function normalizeAiItem(it, type) {
+    if (!isObj(it)) return it;
+    const o = { ...it };
+    o.q = str(o.q || o.question || o.recto || o.front || o.enonce_question).trim() || o.q;
+    o.a = str(o.a || o.reponse || o.réponse || o.verso || o.back || o.answer_text).trim() || o.a;
+    if (!Array.isArray(o.opts)) o.opts = asArray(o.options || o.propositions || o.choix || o.reponses);
+    o.opts = asArray(o.opts).map(x => isObj(x) ? str(x.texte || x.text || x.label || x.libelle) : str(x));
+    if (!Array.isArray(o.expl)) o.expl = asArray(o.explications || o.explanations || o.justifications);
+    o.expl = asArray(o.expl).map(x => str(x));
+    o.source = str(o.source || o.citation || o.extrait || o.quote || o.reference).trim() || o.source;
+    if (!Number.isInteger(o.ans)) {
+      const rawAns = o.ans !== undefined ? o.ans : (o.answer !== undefined ? o.answer : o.bonneReponse);
+      if (typeof rawAns === 'string') {
+        const letter = rawAns.trim().toUpperCase();
+        if (/^[A-D]$/.test(letter)) o.ans = letter.charCodeAt(0) - 65;
+        else {
+          const idx = o.opts.findIndex(x => normalizeText(x) === normalizeText(rawAns));
+          if (idx >= 0) o.ans = idx;
+        }
+      } else if (Number.isFinite(Number(rawAns)) && rawAns !== null && rawAns !== '') o.ans = Math.round(Number(rawAns));
+    }
+    if (type === 'casPratiques') {
+      o.titre = str(o.titre || o.title).trim() || o.titre;
+      o.enonce = str(o.enonce || o.énoncé || o.faits || o.statement).trim() || o.enonce;
+      if (!Array.isArray(o.corrige)) o.corrige = asArray(o.corrigé || o.correction || o.solution);
+      o.corrige = asArray(o.corrige).map(x => str(x));
+    }
+    return o;
+  }
   function parseAiItems(raw) {
     const o = parseJsonLoose(raw);
-    const root = Array.isArray(o) ? { quiz: o } : (isObj(o) ? o : {});
-    return {
+    let root = Array.isArray(o) ? { quiz: o } : (isObj(o) ? o : {});
+    if (isObj(root.data)) root = { ...root.data, ...root };
+    if (isObj(root.result)) root = { ...root.result, ...root };
+    if (isObj(root.resultat)) root = { ...root.resultat, ...root };
+    const out = {
       quiz: asArray(root.quiz || root.qcm || root.questions),
-      flashcards: asArray(root.flashcards || root.cartes || root.cards),
+      flashcards: asArray(root.flashcards || root.cartes || root.cards || root.fiches),
       casPratiques: asArray(root.casPratiques || root.cas || root.exercices),
       notions: asArray(root.notions)
     };
+    for (const it of asArray(root.items || root.elements || root.éléments)) {
+      if (!isObj(it)) continue;
+      const t = str(it._type || it.type).toLowerCase();
+      if (/flash|carte|fiche/.test(t)) out.flashcards.push(it);
+      else if (/cas|exercice/.test(t)) out.casPratiques.push(it);
+      else out.quiz.push(it);
+    }
+    out.quiz = out.quiz.map(it => normalizeAiItem(it, 'quiz'));
+    out.flashcards = out.flashcards.map(it => normalizeAiItem(it, 'flashcards'));
+    out.casPratiques = out.casPratiques.map(it => normalizeAiItem(it, 'casPratiques'));
+    return out;
   }
   function parseNotions(raw, origin = 'ia') {
     const o = parseJsonLoose(raw);
@@ -8367,15 +8490,32 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
   ];
   const BANNED_OPTS = /toutes les r[ée]ponses|aucune de ces r[ée]ponses|toutes ces r[ée]ponses|les deux r[ée]ponses pr[ée]c[ée]dentes/i;
   function citationInSource(citation, sourceNorm) {
-    const cit = normalizeText(citation);
-    if (cit.length < 25) return { ok: false, raison: 'citation trop courte pour être vérifiable' };
+    const cit = normalizeText(String(citation || '').replace(/…|\.\.\./g, ' '));
+    if (cit.length < 15) return { ok: false, raison: 'citation trop courte pour être vérifiable' };
     if (sourceNorm.includes(cit)) return { ok: true };
-    // Tolérance : 85 % des mots de la citation présents en séquence partielle
-    // (guillemets, coupures « … » du modèle) — mais jamais une invention.
+    if (cit.length < 25) return { ok: false, raison: 'citation trop courte pour être vérifiable' };
+    // Tolérance 1 : 85 % des mots présents en séquence partielle.
     const words = cit.split(' ');
     for (let len = Math.floor(words.length * 0.85); len >= Math.max(6, words.length - 4); len--) {
       for (let i = 0; i + len <= words.length; i++) {
         if (sourceNorm.includes(words.slice(i, i + len).join(' '))) return { ok: true, partielle: true };
+      }
+    }
+    // Tolérance 2 (terrain) : citation approximative — mots dans l'ordre,
+    // quelques mots changés/omis, dans une fenêtre resserrée du cours.
+    // Une invention ne passe pas : il faut ≥ 80 % des mots, en ordre,
+    // sur un span ≤ 2,5× la longueur de la citation.
+    if (words.length >= 6) {
+      const src = sourceNorm.split(' ');
+      const pos = new Map();
+      src.forEach((w, i) => { if (!pos.has(w)) pos.set(w, []); pos.get(w).push(i); });
+      for (const start of (pos.get(words[0]) || []).slice(0, 40)) {
+        let matched = 1, cursor = start;
+        for (let wi = 1; wi < words.length; wi++) {
+          const cands = (pos.get(words[wi]) || []).filter(x => x > cursor && x - start <= words.length * 2.5);
+          if (cands.length) { cursor = cands[0]; matched++; }
+        }
+        if (matched >= Math.ceil(words.length * 0.8)) return { ok: true, partielle: true, approximative: true };
       }
     }
     return { ok: false, raison: 'citation introuvable dans le cours source (inventée ou déformée)' };
@@ -8488,15 +8628,25 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
     // --- Doublons vs banque et internes ---
     const keyText = itemKeyText(item, type);
     if (keyText.trim()) {
-      const dupBank = bankQuestions(bank, type).find(q => isDuplicate(keyText, q, threshold));
-      if (dupBank) { fatal('doublon-banque', 'Doublon d’un item déjà dans ta banque : « ' + str(dupBank).slice(0, 90) + '… »'); score -= 35; }
+      /* Terrain : sur un chapitre déjà couvert par une grosse banque
+         (droit comparé : 335 QCM), tout item nouveau ressemble à un
+         existant. Quasi-identique = rejet ; proche = pénalité forte et
+         relecture humaine, pas rejet automatique de tout le lot. */
+      let dupBank = null, dupSim = 0;
+      for (const q of bankQuestions(bank, type)) {
+        const sim = similarity(keyText, q);
+        if (sim > dupSim) { dupSim = sim; dupBank = q; }
+      }
+      if (dupBank && dupSim >= 0.95) { fatal('doublon-banque', 'Doublon quasi identique d’un item déjà dans ta banque : « ' + str(dupBank).slice(0, 90) + '… »'); score -= 35; }
+      else if (dupBank && dupSim >= threshold) penalise(25, 'proche-banque', 'Très proche d’un item déjà dans ta banque (' + Math.round(dupSim * 100) + ' %) : « ' + str(dupBank).slice(0, 90) + '… » À ne garder que si l’angle est vraiment nouveau.');
       const dupSeen = (seen || []).find(q => isDuplicate(keyText, q, threshold));
       if (dupSeen) { fatal('doublon-interne', 'Doublon d’un autre item de cette génération.'); score -= 35; }
     }
     if (type === 'quiz') {
       const q = str(item.q).trim(), opts = asArray(item.opts).map(o => str(o).trim());
       const expl = asArray(item.expl).map(e => str(e).trim());
-      if (q.length < 25) { fatal('question-courte', 'Question trop courte ou vague (moins de 25 caractères).'); score -= 25; }
+      if (q.length < 15) { fatal('question-courte', 'Question trop courte ou vague.'); score -= 25; }
+      else if (q.length < 25) penalise(10, 'question-courte', 'Question très courte : vérifie qu’elle est précise.');
       if (q.length > 420) penalise(8, 'question-longue', 'Question très longue : une seule difficulté à la fois.');
       if (!q.includes('?')) penalise(5, 'question-sans-point', 'La question ne se termine pas par « ? ».');
       if (!DIFFS.includes(item.diff)) penalise(6, 'diff-invalide', 'Difficulté hors référentiel (« ' + str(item.diff) + ' ») : elle sera ramenée à « Fondamentaux ».');
@@ -8529,7 +8679,7 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
         fatal('ans-invalide', 'Indice de bonne réponse (« ans ») hors bornes 0-3 : ' + JSON.stringify(item.ans) + '.'); score -= 40;
       }
       if (expl.length !== 4 || expl.some(e => !e)) {
-        fatal('expl-schema', 'Il faut 4 explications, une par proposition.'); score -= 35;
+        penalise(20, 'expl-schema', 'Explications incomplètes (' + expl.filter(Boolean).length + '/4) : à compléter en relecture avant intégration.');
       } else {
         expl.forEach((e, i) => {
           const clean = e.replace(/^\s*[A-D][.)\-:]\s*/i, '');
@@ -8548,16 +8698,20 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
     } else if (type === 'flashcards') {
       const q = str(item.q).trim(), a = str(item.a).trim();
       if (q.length < 15) { fatal('question-courte', 'Recto trop court ou vague.'); score -= 25; }
-      if (a.length < 40) { fatal('reponse-courte', 'Verso trop pauvre (moins de 40 caractères) : définition, fondement et exception attendus.'); score -= 30; }
+      if (a.length < 20) { fatal('reponse-courte', 'Verso trop pauvre : définition, fondement et exception attendus.'); score -= 30; }
+      else if (a.length < 40) penalise(12, 'reponse-courte', 'Verso court : vérifie définition, fondement et exception.');
       if (a.length > 900) penalise(8, 'reponse-longue', 'Verso très long : une flashcard se relit en moins d’une minute.');
       if (q && a && similarity(q, a) >= 0.8) penalise(15, 'recto-verso-identiques', 'Le verso répète le recto sans rien apprendre.');
     } else if (type === 'casPratiques') {
       const enonce = str(item.enonce).trim();
       const corrige = asArray(item.corrige).map(c => str(c).trim());
       if (!str(item.titre).trim()) penalise(5, 'titre-absent', 'Titre du cas absent.');
-      if (enonce.length < 180) { fatal('enonce-court', 'Énoncé trop pauvre : des faits datés et précis sont attendus.'); score -= 30; }
-      if (corrige.length !== 4 || corrige.some(c => c.length < 30)) {
-        fatal('corrige-schema', 'Corrigé incomplet : 4 étapes substantielles attendues (qualification, problème, majeure, mineure/conclusion).'); score -= 35;
+      if (enonce.length < 90) { fatal('enonce-court', 'Énoncé trop pauvre : des faits datés et précis sont attendus.'); score -= 30; }
+      else if (enonce.length < 180) penalise(10, 'enonce-court', 'Énoncé court : vérifie les faits datés et précis.');
+      if (corrige.length < 3 || corrige.some(c => c.length < 15)) {
+        fatal('corrige-schema', 'Corrigé incomplet : qualification, problème, majeure, mineure/conclusion attendus.'); score -= 35;
+      } else if (corrige.length !== 4 || corrige.some(c => c.length < 30)) {
+        penalise(14, 'corrige-schema', 'Corrigé à étoffer en relecture (4 étapes substantielles attendues).');
       }
       const bareme = asArray(item.bareme).map(Number);
       if (bareme.length !== 4 || bareme.some(n => !Number.isFinite(n) || n < 0)) {
@@ -8813,7 +8967,7 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
     reconstructCourseText, splitChunks, extractNotionsLocal,
     levelSequence, positionTargets, buildPlan, groupCalls, estimatePlan,
     buildAnalysisPrompt, buildGenerationPrompt, buildRepairPrompt, buildCritiquePrompt,
-    parseJsonLoose, parseAiItems, parseNotions, parseCritique,
+    parseJsonLoose, parseAiItems, normalizeAiItem, parseNotions, parseCritique,
     citationInSource, validateItem, validateBatchItems, positionBalance, dedupeItems,
     alignmentCritique, needsCritique, protectedEntities, ISOLATION, wrapCourse,
     buildPack, parseImportedResponse,
@@ -8936,7 +9090,7 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
       importance: 2, selected: true, origin: 'local' }));
   }
   const plan = C.buildPlan({ notions, counts });
-  const calls = C.groupCalls(plan, chunks, { maxItemsPerCall: 12 });
+  const calls = C.groupCalls(plan, chunks, { maxItemsPerCall: 8 });
   const results = [];
   const echecs = [];
   for (let i = 0; i < calls.length; i++) {
@@ -8945,13 +9099,36 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
     if (onProgress) onProgress({ done: i, total: calls.length,
       label: 'Génération guidée ' + (i + 1) + '/' + calls.length + ' — ' + (call.chunk ? call.chunk.title : 'morceau ' + (call.chunkIndex + 1)) });
     try {
-      const existing = ((bank && bank.quiz) || []).map(q => q && q.q).filter(Boolean);
+      /* Anti-doublon ciblé : 12 questions au plus dans le prompt (40
+         noyaient les petits modèles et gonflaient l'envoi). */
+      const existing = ((bank && bank.quiz) || []).map(q => q && q.q).filter(Boolean).slice(0, 12);
       const p = C.buildGenerationPrompt({ subject,
         chunkText: call.chunk ? call.chunk.fullText : text,
         chunkTitle: call.chunk ? call.chunk.title : '',
         cells: call.cells, positions: call.positions, existingQuestions: existing });
-      const r = await callAi(p.system, p.user, 10000);
-      let batch = C.validateBatchItems(C.parseAiItems(r.text), { sourceText: text, bank }).results;
+      let batch = [];
+      try {
+        const r = await callAi(p.system, p.user, 10000);
+        batch = C.validateBatchItems(C.parseAiItems(r.text), { sourceText: text, bank }).results;
+      } catch (e1) {
+        if (e1 && (e1.name === 'AbortError' || [400, 401, 403].includes(e1.status))) throw e1;
+        batch = [];
+      }
+      /* Nouvel essai guidé si rien d'exploitable : demande réduite de
+         moitié, consigne JSON renforcée. C'est le correctif direct du
+         « aucun item exploitable » sur petit chapitre. */
+      if (!batch.length && !(signal && signal.aborted)) {
+        const cells2 = call.cells.map(c => ({ ...c, count: Math.max(1, Math.ceil(c.count / 2)) }));
+        const p2 = C.buildGenerationPrompt({ subject,
+          chunkText: call.chunk ? call.chunk.fullText : text,
+          chunkTitle: call.chunk ? call.chunk.title : '',
+          cells: cells2, positions: call.positions, existingQuestions: [] });
+        const r2 = await callAi(p2.system,
+          'IMPORTANT : ta réponse précédente n’était pas exploitable. Réponds par le SEUL objet JSON, ' +
+          'avec moins d’items mais complets : chaque QCM a 4 propositions, "ans" entre 0 et 3, ' +
+          '4 explications et une citation "source" copiée mot pour mot du cours.\n\n' + p2.user, 8000);
+        batch = C.validateBatchItems(C.parseAiItems(r2.text), { sourceText: text, bank }).results;
+      }
       /* Réparation unique des rejetés, même validation ensuite. */
       const bad = batch.filter(x => !x.validation.ok);
       if (bad.length && !(signal && signal.aborted)) {
@@ -10033,15 +10210,15 @@ function LexAccueilParcours(props) {
     { id: 'scan', n: 1, titre: 'Photographie ton cours', fait: av.scan, vue: 'scan',
       texte: 'Prends tes pages en photo, bien à plat et sans ombre portée.',
       bouton: 'Photographier' },
-    { id: 'nettoyer', n: 2, titre: 'Nettoie la page', fait: av.nettoyer, vue: 'scan',
-      texte: 'Masque tes annotations manuscrites : l’IA ne recevra que le texte imprimé, propre.',
-      bouton: 'Nettoyer' },
-    { id: 'ocr', n: 3, titre: 'Reconnais le texte (OCR)', fait: av.ocr, vue: 'scan',
-      texte: 'L’OCR hors ligne transcrit la page imprimée, dans le même atelier. Relis et corrige avant de continuer.',
-      bouton: 'Lancer l’OCR' },
-    { id: 'generer', n: 4, titre: 'Génère avec l’IA', fait: av.generer, vue: 'studioia',
-      texte: 'Flashcards, QCM et exercices guidés, construits uniquement sur ton cours.',
-      bouton: 'Ouvrir le Studio IA' }
+    { id: 'nettoyer', n: 2, titre: 'Enlève tes annotations manuscrites', fait: av.nettoyer, vue: 'scan',
+      texte: 'Si tu veux, LexOS écarte tes notes manuscrites pour ne garder que le cours imprimé.',
+      bouton: 'Enlever les annotations' },
+    { id: 'ocr', n: 3, titre: 'Récupère le texte des pages', fait: av.ocr, vue: 'scan',
+      texte: 'LexOS lit le texte imprimé de tes pages, sur ton appareil. Relis et corrige avant de continuer.',
+      bouton: 'Récupérer le texte' },
+    { id: 'generer', n: 4, titre: 'Mets le texte dans ton cours', fait: av.generer, vue: 'import',
+      texte: 'Choisis la matière, mets le cours en forme (avec ton IA si tu veux), puis ouvre ton cours. Les exercices viendront après, si tu veux.',
+      bouton: 'Ajouter un cours' }
   ];
   const faites = etapes.filter((s) => s.fait).length;
   const prochaine = etapes.find((s) => !s.fait);
@@ -10204,7 +10381,16 @@ function LexModalManager() {
           if (gone.prev && gone.prev.isConnected && gone.prev.focus) try { gone.prev.focus({ preventScroll: true }); } catch {}
           /* v15 B1.1 : ne dépiler que si l'entrée modale est au sommet
              (un routeur de vues peut avoir poussé au-dessus). */
-          if (gone.hist && !gone.popped && history.state && history.state.lexModal) { suppressPop++; try { history.back(); } catch { suppressPop--; } }
+          if (gone.hist && !gone.popped && history.state && history.state.lexModal) {
+            suppressPop++;
+            /* Coordination routeur : ce popstate est une fermeture de
+               modale, PAS une navigation. Sans ce drapeau, le routeur
+               dépilait une vue à chaque modale fermée (retour portail
+               après un enchaînement confirmation → aperçu → fin). */
+            try { window.__lexModalPop = (window.__lexModalPop || 0) + 1;
+              setTimeout(() => { if (window.__lexModalPop > 0) window.__lexModalPop--; }, 1500); } catch {}
+            try { history.back(); } catch { suppressPop--; try { if (window.__lexModalPop > 0) window.__lexModalPop--; } catch {} }
+          }
         }
       }
       for (const el of overlays) {
@@ -10362,6 +10548,7 @@ function App() {
   const [ws, setWs] = useState(initialWorkspace),
     [aiCfg, setAiCfg] = useState(loadAiCfg),
     [importPrev, setImportPrev] = useState(null),
+    [importAssistant, setImportAssistant] = useState(null),
     /* v15 B8.6 : portail d'abord ; la modale IA ne s'ouvre que sur action. */
     [aiModal, setAiModal] = useState(false),
     [aiOnboardingMode, setAiOnboardingMode] = useState(false),
@@ -10388,6 +10575,7 @@ function App() {
     /* Variante testeurs : accueil (4 ouvertures), bilan et avis migration */
     [accueil, setAccueil] = useState(null),
     [dcAvis, setDcAvis] = useState(null),
+    [aiHelp, setAiHelp] = useState(null),
     [dcBilanAck, setDcBilanAck] = useState(() => lexDcReadMarker().bilanAck || ''),
     [kbdOpen, setKbdOpen] = useState(false),
     [dbReady, setDbReady] = useState(false),
@@ -10593,9 +10781,9 @@ function App() {
         const legacyRaw = safeStorage.get(LEX_DC_LEGACY_KEY);
         const dec = LexTesteursCore.decide(wsRef.current, legacyRaw, lexDcReadMarker());
         const marker = lexDcReadMarker();
-        if (['illisible', 'matiere-commencee', 'deja-migre-modifie', 'matiere-absente'].includes(dec.action) &&
+        if (['illisible', 'matiere-absente'].includes(dec.action) &&
             marker.dismissedFingerprint !== dec.fingerprint) {
-          setDcAvis(prev => prev || { action: dec.action, fingerprint: dec.fingerprint });
+          setDcAvis(prev => prev || { action: dec.action, fingerprint: dec.fingerprint, bilan: dec.bilan || null });
         }
       } catch {}
     };
@@ -10820,6 +11008,9 @@ function App() {
     };
     const onPop = e => {
       if (navSuppressPopRef.current > 0) { navSuppressPopRef.current--; return; }
+      /* Fermeture programmatique d'une modale (LexModalManager) :
+         ne jamais dépiler de vue pour ce popstate. */
+      try { if (window.__lexModalPop > 0) { window.__lexModalPop--; return; } } catch {}
       const mirror = navMirrorRef.current;
       const top = mirror[mirror.length - 1];
       if (!top) return;
@@ -10836,7 +11027,10 @@ function App() {
           setSheetView('menu');
           return;
         }
-        if (mirror.length > 1) { target = mirror[mirror.length - 2]; truncateTo = mirror.length - 2; }
+        /* On retombe sur une entrée modale : une fenêtre reste ouverte
+           ou vient de se fermer. Ce n'est pas un retour de vue : ne
+           jamais dépiler vers l'écran précédent (portail) ici. */
+        return;
       } else if (mirror.length > 1) {
         target = mirror[mirror.length - 2]; truncateTo = mirror.length - 2;
       }
@@ -11133,7 +11327,35 @@ function App() {
       setConf(null);
     }
   };
-  const askConfirm = (m, f, delay = 0) => pushConf({ m, f, delay });
+  /* API callback historique : askConfirm(message, fonctionSiConfirmé).
+     Durcie : un second argument non-fonction (l'ancien bug : une phrase
+     explicative passée comme callback, awaitée comme une promesse) ne
+     peut plus créer de modale zombie — la phrase devient le détail
+     affiché et Confirmer ferme proprement. Pour attendre une réponse,
+     utiliser askPromise ci-dessous. */
+  const askConfirm = (m, f, delay = 0) => {
+    if (typeof f !== 'function') {
+      console.warn('[LexOS] askConfirm appelé sans fonction de confirmation : affichage seul.');
+      pushConf({ m, detail: typeof f === 'string' ? f : '', bouton: 'Fermer', f: () => {}, delay });
+      return;
+    }
+    pushConf({ m, f, delay });
+  };
+  /* API promesse : const ok = await askPromise(titre, détail, bouton).
+     Résout true si confirmé, false si annulé/fond/Échap/retour. */
+  const askPromise = (titre, detail, bouton = 'Continuer', delay = 0) => new Promise(resolve => {
+    let done = false;
+    const fin = v => { if (!done) { done = true; resolve(v); } };
+    pushConf({
+      titre: titre || 'Confirmer ?',
+      m: detail || titre || '',
+      bouton: bouton || 'Continuer',
+      delay,
+      f: () => fin(true),
+      onCancel: () => fin(false),
+      onError: () => fin(false)
+    });
+  });
   /** Demande une confirmation ; résout true après l'instantané `motif`.
    * v12 (D04) échec fermé : si l'instantané échoue, l'opération destructive
    * est bloquée sauf confirmation renforcée explicite « sans instantané ». */
@@ -11636,7 +11858,7 @@ function App() {
       const preservedFullText = LocalCourseEngine.normalizePreservingAll(rawText);
       let localData = stableCourseIds(LocalCourseEngine.buildLocalCourseData(preservedFullText, activeSubject.name));
       const edited = await new Promise(res => {
-        const prevObj = { local: localData, text: preservedFullText, name: file.name, res };
+        const prevObj = { local: localData, text: preservedFullText, name: file.name, subjectName: activeSubject.name, res };
         if (importPrevOpenRef.current) importPrevQueueRef.current.push(prevObj);
         else { importPrevOpenRef.current = true; setImportPrev(prevObj); }
       });
@@ -11654,19 +11876,21 @@ function App() {
          les ancres sont réancrées et les orphelines conservées. */
       const mergePreview = mergeCourseDataWithReport(S.data, localData, shouldReplace, true);
       const rep = mergePreview.report;
-      const anchorPreview = reanchorAnchors(S, mergePreview.oldParas, mergePreview.newParas, mergePreview.paraMap);
+      const oldParasImp = (S.data.cours || []).flatMap(c => c.paras || []);
+      const newParasImp = (mergePreview.data.cours || []).flatMap(c => c.paras || []);
+      const anchorPreview = reanchorAnchors(S, oldParasImp, newParasImp, mergePreview.paraMap);
       {
         const probe = mergeCourseData(S.data, {}, shouldReplace);
         const removed = DATA_ARRAYS.map(k => [DATA_LABELS[k], (S.data[k] || []).length - (probe[k] || []).length]).filter(([, n]) => n > 0);
         const removedTotal = removed.reduce((a, [, n]) => a + n, 0);
-        const needsConfirm = (removedTotal > 0 && !isPlaceholderData(S.data)) || rep.chaptersUpdated > 0 || anchorPreview.orphans > 0;
+        const needsConfirm = (removedTotal > 0 && !isPlaceholderData(S.data)) || rep.chaptersUpdated > 0 || (anchorPreview.report ? anchorPreview.report.orphans : 0) > 0;
         if (needsConfirm) {
           const parts = [];
           if (removedTotal > 0 && !isPlaceholderData(S.data)) parts.push('supprime ' + removedTotal + ' élément(s) de « ' + activeSubject.name + ' »');
           if (rep.chaptersUpdated > 0) parts.push('remplace le texte de ' + rep.chaptersUpdated + ' chapitre(s) corrigé(s) (' + rep.parasUpdated + ' paragraphe(s) modifié(s), ' + rep.parasAdded + ' ajouté(s), ' + rep.parasRemoved + ' retiré(s))');
           if (rep.chaptersAdded > 0) parts.push('ajoute ' + rep.chaptersAdded + ' chapitre(s)');
           if (rep.chaptersKept > 0 && rep.chaptersUpdated > 0) parts.push('conserve ' + rep.chaptersKept + ' chapitre(s) absent(s) du nouvel import');
-          if (anchorPreview.orphans > 0) parts.push(anchorPreview.orphans + ' ancre(s) (surlignage/annotation/signet) ne retrouvent plus leur texte : elles seront conservées comme orphelines, pas supprimées');
+          if ((anchorPreview.report ? anchorPreview.report.orphans : 0) > 0) parts.push((anchorPreview.report ? anchorPreview.report.orphans : 0) + ' ancre(s) (surlignage/annotation/signet) ne retrouvent plus leur texte : elles seront conservées comme orphelines, pas supprimées');
           const okRep = await confirmDestructive({
             titre: 'Importer ce cours',
             résumé: 'Importer « ' + file.name + ' » ' + parts.join(' ; ') + '. Un instantané est créé avant (voir « Versions »). Aucun envoi à une IA n’aura lieu sans ton accord explicite.',
@@ -11716,7 +11940,7 @@ function App() {
       }
       const mergedLocal = mergePreview.data;
       setSubjectState(s2 => {
-        const anchors = reanchorAnchors(s2, mergePreview.oldParas, mergePreview.newParas, mergePreview.paraMap);
+        const anchors = reanchorAnchors(s2, oldParasImp, newParasImp, mergePreview.paraMap);
         return {
           ...s2,
           rawSourceText: preservedFullText,
@@ -11730,17 +11954,18 @@ function App() {
         };
       });
       setNav({
-        ch: null,
-        para: null
+        ch: (mergedLocal.cours[0] || {}).id || null,
+        para: null, explicit: true, k: Date.now()
       });
       setReplaceDemo(false);
       setDm(false);
+      setViewRaw('read');
       if (fileInputRef.current) fileInputRef.current.value = '';
       /* v12 (E §2) : import LOCAL par défaut — aucun envoi IA automatique. */
       toast('Cours importé en local (' + localData.cours.length + ' chap.' +
         (rep.chaptersUpdated ? ', ' + rep.chaptersUpdated + ' corrigé(s) appliqué(s)' : '') +
-        (anchorPreview.reanchored ? ', ' + anchorPreview.reanchored + ' ancre(s) réancrée(s)' : '') +
-        (anchorPreview.orphans ? ', ' + anchorPreview.orphans + ' orpheline(s) conservée(s)' : '') +
+        ((anchorPreview.report ? anchorPreview.report.reanchored : 0) ? ', ' + (anchorPreview.report ? anchorPreview.report.reanchored : 0) + ' ancre(s) réancrée(s)' : '') +
+        ((anchorPreview.report ? anchorPreview.report.orphans : 0) ? ', ' + (anchorPreview.report ? anchorPreview.report.orphans : 0) + ' orpheline(s) conservée(s)' : '') +
         '). Rien n’a été envoyé à une IA : enrichissement disponible via « Enrichir avec l’IA » ou le Studio IA, avec ton accord à chaque envoi.');
     } catch (err) {
       console.error(err);
@@ -11753,6 +11978,245 @@ function App() {
     importChainRef.current = run.catch(() => {});
     return run;
   };
+  /* ===== Assistant « Ajouter un cours » : moteur =====
+     Le commit vise la matière CHOISIE à l'étape 1 (jamais la matière
+     active implicite), en ajout par défaut. L'IA ne peut jamais faire
+     échouer l'import : runAiFormatAssistant renvoie un échec propre et
+     l'assistant retombe sur la mise en forme simple. */
+  const openImportAssistant = (opts = {}) => {
+    setSheet(null);
+    setImportAssistant({
+      key: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      initialSubjectId: opts.subjectId || wsRef.current.activeSubjectId || null,
+      initialText: opts.text || '',
+      initialName: opts.name || '',
+      initialPages: opts.pages || 0,
+      initialSource: opts.source || null,
+      initialFile: opts.file || null
+    });
+  };
+  const openImportFromTextFile = async file => {
+    const text = file && typeof file.text === 'function' ? await file.text() : '';
+    openImportAssistant({
+      subjectId: wsRef.current.activeSubjectId,
+      text, name: (file && file.name) || 'Texte de mon cours', source: 'texte'
+    });
+  };
+  const extractForAssistant = async (file, onProgress) => {
+    let pages = 0;
+    const text = await extractFileText(file, info => {
+      if (info && info.total) pages = info.total;
+      if (typeof onProgress === 'function') onProgress(info);
+    });
+    return { text, pages: pages || LexImportCore.pagesReperees(text), name: file.name };
+  };
+  const aiProviderLabel = () => {
+    const list = configuredProviders(aiCfg);
+    if (!list.length) return '';
+    return (AI_PROVIDERS[list[0]] && AI_PROVIDERS[list[0]].label) || list[0];
+  };
+  const aiCostTextAssistant = text => {
+    try {
+      const list = configuredProviders(aiCfg);
+      if (!list.length || typeof LexIaCore === 'undefined') return '';
+      const model = (aiCfg.models && aiCfg.models[list[0]]) ||
+        (AI_PROVIDERS[list[0]] && AI_PROVIDERS[list[0]].models[0]) || '';
+      const entree = LexIaCore.estimateTokens(String(text || '')) + 800;
+      const est = LexIaCore.estimateCost({
+        model, inputTokens: entree, outputTokens: Math.ceil(entree * 1.1)
+      });
+      if (est && !est.prixInconnu) {
+        return 'Coût estimé : environ ' + LexIaCore.fmtCost(est.eur) +
+          ' au maximum selon la grille de ton fournisseur' +
+          (est.freeTierPossible ? ' (souvent gratuit avec les offres de démarrage)' : '') + '.';
+      }
+    } catch {}
+    return 'Le coût dépend de ton fournisseur d’IA ; LexOS ne peut pas le connaître à l’avance.';
+  };
+  const runAiFormatAssistant = async ({ subjectName, text }, onProgress, signal) => {
+    if (!hasActiveAiKey(aiCfg)) return { ok: false, message: 'aucune IA connectée' };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, message: 'pas de connexion Internet' };
+    }
+    const provider = configuredProviders(aiCfg)[0];
+    const parties = LexImportCore.decouper(text, 9000);
+    if (!parties.length) return { ok: false, message: 'texte vide' };
+    const systemPrompt =
+      'Tu mets en forme un cours de droit français pour un étudiant. ' +
+      'Tu découpes le texte fourni en chapitres fidèles : titres repris du texte quand ils existent, ' +
+      'paragraphes repris MOT POUR MOT, sans résumé, sans ajout, sans suppression, sans commentaire. ' +
+      'Tu réponds par un seul objet JSON strict, sans texte autour, de la forme ' +
+      '{"chapitres":[{"titre":"...","paragraphes":["...","..."]}]}. ' +
+      (typeof LexIaCore !== 'undefined' && LexIaCore.ISOLATION ? LexIaCore.ISOLATION : '');
+    const cours = [];
+    for (let i = 0; i < parties.length; i++) {
+      if (signal && signal.aborted) return { ok: false, message: 'arrêté par toi' };
+      if (typeof onProgress === 'function') onProgress({ done: i + 1, total: parties.length });
+      const ctl = new AbortController();
+      let timedOut = false;
+      const timeoutMs = (typeof window !== 'undefined' && window.__LEXOS_IMPORT_AI_TIMEOUT_MS) || 120000;
+      const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
+      const onAbort = () => ctl.abort();
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      try {
+        const userPrompt =
+          'Mets en forme cette partie du cours « ' + (subjectName || '') + ' »' +
+          (parties.length > 1 ? ' (partie ' + (i + 1) + ' sur ' + parties.length + ')' : '') +
+          ' en chapitres, texte intégral repris mot pour mot.\n\n' +
+          (typeof LexIaCore !== 'undefined' && LexIaCore.wrapCourse
+            ? LexIaCore.wrapCourse(parties[i], 'TEXTE DU COURS')
+            : parties[i]);
+        const r = await callAiWithFallback({
+          aiCfg,
+          preferredProvider: provider,
+          allowedProviders: [provider],
+          systemPrompt, userPrompt, maxTokens: 8192, signal: ctl.signal
+        });
+        let parsed;
+        try { parsed = extractAndParseJson(r.text); }
+        catch { return { ok: false, message: 'réponse illisible de ton IA' }; }
+        const valide = LexImportCore.validerMiseEnForme(parsed, parties[i], subjectName);
+        if (!valide.ok) {
+          return { ok: false, message: 'réponse refusée par LexOS (' + valide.raison + ')' };
+        }
+        cours.push(...valide.data.cours);
+      } catch (e) {
+        if (timedOut) return { ok: false, message: 'ton IA n’a pas répondu à temps' };
+        if (signal && signal.aborted) return { ok: false, message: 'arrêté par toi' };
+        return { ok: false, message: (e && e.message) || 'erreur de ton IA' };
+      } finally {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
+      }
+    }
+    if (!cours.length) return { ok: false, message: 'aucun chapitre utilisable' };
+    return {
+      ok: true,
+      data: {
+        cours, articles: [], arrets: [], lexique: [], comparaisons: [],
+        quiz: [], flashcards: [], casPratiques: []
+      }
+    };
+  };
+  const commitImportAssistant = async ({ subjectId, text, name, file, mode, aiData, removeChapterIds, forceNoSnapshot }) => {
+    const wsNow = wsRef.current;
+    const subject = (wsNow.subjects || []).find(s => s.id === subjectId);
+    if (!subject) return { ok: false, message: 'Cette matière n’existe plus. Choisis-en une autre à l’étape 1.' };
+    const curState = wsNow.states[subjectId] ||
+      makeDefSubjectState(subject.name, true, subject.id);
+    const preserved = LocalCourseEngine.normalizePreservingAll(text);
+    if (!preserved.trim() || preserved.trim().length < 20) {
+      return { ok: false, message: 'Le texte est presque vide : rien n’a été ajouté.' };
+    }
+    const incoming = stableCourseIds(aiData ||
+      LocalCourseEngine.buildLocalCourseData(preserved, subject.name));
+    if (!incoming.cours.length) {
+      return { ok: false, message: 'Je n’ai pas réussi à découper ce texte en chapitres. Rien n’a été ajouté.' };
+    }
+    const replace = mode === 'remplacer';
+    const hadExisting = (curState.data.cours || []).length > 0 && !isPlaceholderData(curState.data);
+    let baseData = curState.data;
+    if (removeChapterIds && removeChapterIds.length) {
+      const rm = new Set(removeChapterIds);
+      baseData = { ...baseData, cours: (baseData.cours || []).filter(c => !rm.has(c.id)) };
+    }
+    const mergePreview = mergeCourseDataWithReport(baseData, incoming, replace, true);
+    const warnings = [];
+    /* Copie de secours avant tout ajout/remplacement dans une matière
+       déjà remplie. Si elle échoue, l'utilisateur décide en connaissance
+       de cause (jamais de blocage silencieux, jamais d'écrasement muet). */
+    if (hadExisting || replace) {
+      const snapId = await takeSnapshot('Avant ajout de cours dans « ' + subject.name + ' »');
+      if (!snapId && !forceNoSnapshot) return { ok: false, code: 'snapshot' };
+      if (!snapId) warnings.push('La copie de secours automatique n’a pas pu être créée : pense à exporter ta matière (Paramètres → Exporter / sauvegarder).');
+    } else {
+      takeSnapshot('Avant premier cours de « ' + subject.name + ' »').catch(() => {});
+    }
+    const isDocFile = file && /\.(pdf|docx)$/i.test(file.name || '');
+    if (isDocFile) {
+      const fileOk = await LexFiles.put(subject.id, file);
+      if (!fileOk) warnings.push('Ton fichier d’origine n’a pas pu être gardé dans le navigateur, mais le texte de ton cours est bien ajouté.');
+    } else if (replace) {
+      await LexFiles.del(subject.id).catch(() => {});
+    }
+    const oldParas = (baseData.cours || []).flatMap(c => c.paras || []);
+    const newParas = (mergePreview.data.cours || []).flatMap(c => c.paras || []);
+    const anchors = reanchorAnchors(curState, oldParas, newParas, mergePreview.paraMap);
+    if (anchors.report && anchors.report.orphans > 0) {
+      warnings.push(anchors.report.orphans + ' surlignage(s) ou note(s) ne retrouvent plus leur passage : ils sont conservés de côté, pas supprimés.');
+    }
+    const isRetry = !!(removeChapterIds && removeChapterIds.length);
+    setWs(prev => {
+      const cur = prev.states[subjectId] || curState;
+      return {
+        ...prev,
+        states: {
+          ...prev.states,
+          [subjectId]: {
+            ...cur,
+            rawSourceText: replace || isRetry || !cur.rawSourceText
+              ? preserved
+              : cur.rawSourceText + '\n\n' + preserved,
+            rawSourceName: name || cur.rawSourceName || 'Mon cours',
+            processingMode: aiData ? 'ai_enhanced' : 'local_only',
+            data: mergePreview.data,
+            hl: anchors.hl,
+            annotations: anchors.annotations,
+            bookmarks: anchors.bookmarks,
+            review: anchors.review
+          }
+        }
+      };
+    });
+    const incomingIds = new Set(incoming.cours.map(c => c.id));
+    const chapters = incoming.cours
+      .filter(c => incomingIds.has(c.id))
+      .map(c => ({ id: c.id, title: c.sub || c.chap || 'Chapitre' }));
+    return {
+      ok: true,
+      subjectId, subjectName: subject.name,
+      chapters,
+      chapterCount: chapters.length,
+      paraCount: incoming.cours.reduce((n, c) => n + (c.paras || []).length, 0),
+      totalChapters: (mergePreview.data.cours || []).length,
+      mode: replace ? 'remplacer' : 'ajouter',
+      warnings
+    };
+  };
+  const renderImportAssistant = () => importAssistant && React.createElement(LexImportAssistant, {
+    key: importAssistant.key,
+    subjects: ws.subjects,
+    states: ws.states,
+    initialSubjectId: importAssistant.initialSubjectId,
+    initialText: importAssistant.initialText,
+    initialName: importAssistant.initialName,
+    initialPages: importAssistant.initialPages,
+    initialSource: importAssistant.initialSource,
+    initialFile: importAssistant.initialFile,
+    aiConnected: aiConnected,
+    aiLabel: aiProviderLabel(),
+    aiCostText: aiCostTextAssistant,
+    extractFile: extractForAssistant,
+    commitImport: commitImportAssistant,
+    runAiFormat: runAiFormatAssistant,
+    onConnectAi: () => openAiSettings(false),
+    onClose: () => setImportAssistant(null),
+    onOpenAdvanced: (kind, subjectId) => {
+      setImportAssistant(null);
+      if (kind === 'menu') { openSheet('import'); return; }
+      if (subjectId && subjectId !== wsRef.current.activeSubjectId) selectSubject(subjectId);
+      setViewRaw(kind === 'photo' ? 'scan' : 'ocr');
+      toast(kind === 'photo'
+        ? 'Photographie tes pages, enlève tes annotations si tu veux, puis appuie sur « Mettre ce texte dans mon cours ».'
+        : 'Options avancées du document. Quand ton texte est prêt, appuie sur « Mettre ce texte dans mon cours ».');
+    },
+    onOpenCourse: (subjectId, chapterId) => {
+      setImportAssistant(null);
+      if (subjectId !== wsRef.current.activeSubjectId) selectSubject(subjectId);
+      if (chapterId) setNav({ ch: chapterId, para: null, explicit: true, k: Date.now() });
+      setViewRaw('read');
+    }
+  });
   const isLocalOnlyMode = S?.processingMode === 'local_only';
   /* v15 B1.5 : politique unique — tous les outils sont visibles, y compris
      en mode local (Comparer/Examen fonctionnent sur le contenu existant).
@@ -11818,37 +12282,49 @@ function App() {
         itemFor('dash')
       ];
     } else if (sheet === 'import' && sheetView === 'parcours') {
-      /* v14 : le parcours guidé vit dans Importer (demande de François :
-         « le parcours guidé c'est importer »), regroupé avec photo/OCR. */
-      title = 'Parcours guidé';
-      sub = 'Photo → nettoyage → OCR → document propre → exercices, dans l’ordre.';
+      title = 'Ajouter un cours, pas à pas';
+      sub = 'Photographier, enlever les annotations, récupérer le texte, puis le mettre dans ta matière.';
       body = [
         React.createElement("button", {
           key: 'retour', type: "button", className: "btn text-xs mb-2",
           onClick: () => setSheetView('menu')
-        }, '← Importer le cours'),
+        }, '← Ajouter un cours'),
         typeof LexAccueilParcours === 'function' && React.createElement(LexAccueilParcours, {
-          key: 'parcours', X: X, forceOpen: true,
-          onNavigate: v => { closeSheet(); setView(v); }
+          key: 'parcours', X: activeSubject ? X : {}, forceOpen: true,
+          onNavigate: v => {
+            closeSheet();
+            if (v === 'import') openImportAssistant({ subjectId: wsRef.current.activeSubjectId });
+            else setView(v);
+          }
         })
       ].filter(Boolean);
     } else if (sheet === 'import') {
-      title = 'Importer le cours';
-      sub = 'Photo, PDF ou fichier : le cours est traité en local, rien n’est envoyé à une IA sans ton accord.';
+      title = 'Ajouter un cours';
+      sub = 'Le parcours guidé te prend par la main : matière, cours, texte récupéré, mise en forme, et ton cours s’ouvre.';
       body = [
+        sheetItem('plus', 'Ajouter un cours (guidé pas à pas)',
+          'Photo, fichier PDF/Word/texte ou texte collé — sans IA si tu n’en as pas',
+          () => openImportAssistant({ subjectId: wsRef.current.activeSubjectId })),
+        React.createElement("div", { key: 'sec-avance', className: "lex13-sec" }, 'Options avancées'),
+        sheetItem('camera', 'Photographier les pages (avancé)',
+          'Photos, enlever les annotations manuscrites, récupérer le texte des pages',
+          () => { if (!activeSubject) { openImportAssistant({}); return; } setView('scan'); }, view === 'scan'),
+        sheetItem('scan', 'Document déjà sur ton appareil (avancé)',
+          'PDF, Word ou texte, lu page par page avec réglages fins',
+          () => { if (!activeSubject) { openImportAssistant({}); return; } setView('ocr'); }, view === 'ocr'),
+        sheetItem('upload', 'Importer directement un fichier',
+          'PDF, Word ou texte : tu choisiras la matière à l’étape 1',
+          () => fileInputRef.current && fileInputRef.current.click()),
         React.createElement("button", {
           key: 'parcours', type: "button", className: "lex13-sheet-item",
           onClick: () => setSheetView('parcours')
         },
           React.createElement("span", { className: "ic", "aria-hidden": "true" }, React.createElement(Ic, { n: "flag", s: 20 })),
           React.createElement("span", null,
-            React.createElement("span", { className: "tt" }, 'Parcours guidé'),
+            React.createElement("span", { className: "tt" }, 'Le parcours en 4 étapes (avancé)'),
             React.createElement("span", { className: "ds", style: { display: 'block' } },
-              'Photo → nettoyage des annotations → OCR → exercices, étape par étape')),
-          React.createElement("span", { className: "chev", "aria-hidden": "true" }, React.createElement(Ic, { n: "chevR", s: 18 }))),
-        sheetItem('camera', 'Atelier d’import — Photographier', 'Photos, nettoyage des annotations manuscrites, OCR hors ligne', () => setView('scan'), view === 'scan'),
-        sheetItem('scan', 'Atelier d’import — Document existant', 'PDF, Word ou texte déjà sur ton appareil, même document propre', () => setView('ocr'), view === 'ocr'),
-        sheetItem('upload', 'Importer directement un fichier', 'PDF, Word, texte ou sauvegarde JSON, sans passer par l’atelier', () => fileInputRef.current && fileInputRef.current.click())
+              'Photographier → enlever les annotations → récupérer le texte → mettre dans le cours')),
+          React.createElement("span", { className: "chev", "aria-hidden": "true" }, React.createElement(Ic, { n: "chevR", s: 18 })))
       ];
     } else if (sheet === 'settings' && sheetView === 'colors') {
       title = 'Catégories de surlignage';
@@ -11945,8 +12421,8 @@ function App() {
     navBtn('book', 'Cours', () => setView('read'), !!activeSubject && view === 'read', false, { disabled: !activeSubject }),
     navBtn('layers', 'Apprendre', () => activeSubject ? openSheet('learn') : setTodayOpen(true),
       !!activeSubject && learnKeys.includes(view), false, { sheet: 'learn' }),
-    navBtn('plus', 'Importer', () => openSheet('import'), view === 'scan' || view === 'ocr', true,
-      { sheet: 'import', disabled: !activeSubject }),
+    navBtn('plus', 'Importer', () => openImportAssistant({ subjectId: wsRef.current.activeSubjectId }),
+      view === 'scan' || view === 'ocr' || !!importAssistant, true, {}),
     navBtn('grid', 'Matières', () => guardNav(() => setWs(w => ({ ...w, activeSubjectId: null }))), !activeSubject),
     navBtn('settings', 'Paramètres', () => openSheet('settings'), sheet === 'settings', false, { sheet: 'settings' }));
 
@@ -12081,7 +12557,7 @@ function App() {
   const selectSubjectView = (subjectId, targetView, ch, para) => {
     guardNav(() => {
       if (subjectId && subjectId !== wsRef.current.activeSubjectId) selectSubject(subjectId);
-      if (ch) setNav({ ch, para: para || null });
+      if (ch) setNav({ ch, para: para || null, explicit: true, k: Date.now() });
       setViewRaw(targetView || 'read');
       setView(targetView || 'read');
     });
@@ -12154,6 +12630,44 @@ function App() {
     toast('Progression de l’ancien site fusionnée dans Droit comparé. Le bilan chiffré s’affiche.');
     return true;
   };
+  /* Fusion directe depuis l'ancienne clé (même origine), en un appui :
+     aucun fichier à fournir. Sert aux cas reportés (copie de sécurité
+     impossible, matière supprimée) ; le cas normal est automatique. */
+  const lexDcFusionnerDirecte = async () => {
+    try {
+      const legacyRaw = safeStorage.get(LEX_DC_LEGACY_KEY);
+      const dec = LexTesteursCore.decide(wsRef.current, legacyRaw, lexDcReadMarker());
+      const norm = dec.norm || (legacyRaw ? LexTesteursCore.normalizeLegacy(legacyRaw) : null);
+      if (!norm || !norm.ok || !LexTesteursCore.hasProgress(norm)) {
+        toast('Aucune ancienne progression retrouvée sur cet appareil. Rien n’a été modifié.');
+        return false;
+      }
+      const fp = dec.fingerprint || LexTesteursCore.fingerprint(legacyRaw);
+      const snapId = await takeSnapshot('Avant remise de la progression droit comparé (ancien site)', wsRef.current);
+      if (!snapId) {
+        toast('La copie de sécurité n’a pas pu être créée (stockage plein ?) : rien n’a été modifié. Libère un peu de place puis réessaie.');
+        return false;
+      }
+      setWs(prev => {
+        let base = prev;
+        if (!(prev.subjects || []).some(x => x.id === LEX_DC_SUBJECT_ID)) {
+          const def = DEFAULT_SUBJECTS.find(x => x.id === LEX_DC_SUBJECT_ID);
+          base = { ...prev, subjects: [...(prev.subjects || []), { ...def }],
+            states: { ...(prev.states || {}),
+              [LEX_DC_SUBJECT_ID]: makeDefSubjectState(def.name, true, def.id) } };
+        }
+        return LexTesteursCore.applyToWorkspace(base, { norm, fingerprint: fp }, 'origine');
+      });
+      lexDcWriteMarker({ bilanAck: '', dismissedFingerprint: fp });
+      setDcBilanAck('');
+      setDcAvis(null);
+      toast('Ta progression de droit comparé est remise. Voici le bilan.');
+      return true;
+    } catch (e) {
+      toast('La remise de ta progression a échoué : rien n’a été écrasé. Réessaie dans un instant.');
+      return false;
+    }
+  };
   /* Variante testeurs : file d'overlays automatiques — accueil d'abord,
    * bilan de migration ensuite, avis en bandeau non modal. */
   const renderTesteurs = () => {
@@ -12185,12 +12699,23 @@ function App() {
           if (dcAvis.fingerprint) lexDcWriteMarker({ dismissedFingerprint: dcAvis.fingerprint });
           setDcAvis(null);
         },
-        onHelp: () => { setDcAvis(null); setInfoTab('testeurs'); setInfoOpen(true); }
+        onHelp: () => { setDcAvis(null); setInfoTab('testeurs'); setInfoOpen(true); },
+        onFusionner: () => lexDcFusionnerDirecte()
       });
     }
     return null;
   };
   const renderV15Overlays = () => [
+    aiHelp && React.createElement('div', { key: 'ai-help', className: 'fixed inset-0 lex15-veil',
+      onClick: e => { if (e.target === e.currentTarget) setAiHelp(null); } },
+      React.createElement('div', { className: 'card lex15-panel', role: 'dialog', 'aria-modal': true,
+        'aria-label': aiHelp.titre },
+        React.createElement('div', { className: 'lex15-head' },
+          React.createElement('h2', null, aiHelp.titre),
+          React.createElement('button', { type: 'button', className: 'btn text-xs',
+            onClick: () => setAiHelp(null) }, 'Fermer')),
+        React.createElement('p', { className: 'mu text-sm' }, aiHelp.chapitre + ' — réponse de ton IA, à relire : elle peut se tromper, le cours fait foi.'),
+        React.createElement('div', { className: 'text-sm', style: { whiteSpace: 'pre-wrap', lineHeight: 1.6 } }, aiHelp.texte))),
     todayOpen && React.createElement(LexV15Today, { key: 'today', ws: ws, close: () => setTodayOpen(false),
       onOpen: (sid, v, ch) => { setTodayOpen(false); selectSubjectView(sid, v, ch); } }),
     searchOpen && React.createElement(LexV15Search, { key: 'search', ws: ws, close: () => setSearchOpen(false),
@@ -12307,7 +12832,11 @@ function App() {
         };
         r.readAsText(file);
       }
-    })), ...renderV15Overlays(), aiModal && /*#__PURE__*/React.createElement(AiModal, {
+    })), ...renderV15Overlays(), renderImportAssistant(), React.createElement("input", {
+      ref: fileInputRef, type: "file", hidden: true,
+      accept: ".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain",
+      onChange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) openImportAssistant({ file: f, name: f.name, source: 'file' }); }
+    }), aiModal && /*#__PURE__*/React.createElement(AiModal, {
       cfg: aiCfg,
       setCfg: setAiCfg,
       onboarding: aiOnboardingMode,
@@ -12325,6 +12854,7 @@ function App() {
       close: () => setVersionsOpen(false),
       toast: toast,
       ask: askConfirm,
+      askPromise: askPromise,
       onRestore: restoreSnapshot
     }), dirtyPrompt && /*#__PURE__*/React.createElement(DirtyModal, {
       onSave: () => dirtyProceed('save'),
@@ -12422,7 +12952,9 @@ function App() {
       const out = await lexIaGenerateItems({
         subject: activeSubject.name,
         sourceText: chapterPlainText,
-        counts: { quiz: 15, flashcards: 10, casPratiques: 1 },
+        counts: chapterPlainText.length < 6000
+          ? { quiz: 8, flashcards: 6, casPratiques: 1 }
+          : { quiz: 15, flashcards: 10, casPratiques: 1 },
         bank: S.data,
         signal: controller.signal,
         onProgress: ({ done, total, label }) => setPipeline(p => p ? {
@@ -12447,18 +12979,85 @@ function App() {
           return r;
         }
       });
-      if (!out.results.length) throw new Error('L’IA n’a produit aucun item exploitable sur ce chapitre.');
+      if (!out.results.length) {
+        const raisons = (out.echecs || []).map(e => e.erreur).filter(Boolean).slice(0, 2).join(' ; ');
+        throw new Error('L’IA n’a rien renvoyé d’utilisable cette fois' +
+          (raisons ? ' (' + raisons + ')' : '') +
+          '. Ton cours n’a pas changé. Réessaie : la demande part plus petite, ' +
+          'ou ouvre le Studio IA pour générer pas à pas.');
+      }
       const dep = lexIaDepositReview(activeSubject.id, out.results);
       if (!dep.ok) toast('Attention : la relecture n’a pas pu être conservée dans le navigateur (quota).');
-      toast(`Chapitre traité : ${out.acceptes} item(s) validé(s), ${out.rejetes} rejeté(s) avec raisons. Relis-les dans Studio IA → étape 5 Relecture avant intégration.`);
+      if (!out.acceptes) {
+        toast(`L’IA a proposé ${out.results.length} item(s), mais aucun n’a passé les contrôles ` +
+          '(citations ou doublons). Ils sont dans Studio IA → Relecture avec la raison pour chacun : ' +
+          'tu peux les corriger, ou réessayer l’enrichissement.');
+      } else {
+        toast(`Chapitre traité : ${out.acceptes} item(s) prêt(s) à relire` +
+          (out.rejetes ? `, ${out.rejetes} écarté(s) avec raisons` : '') +
+          '. Relis-les dans Studio IA → Relecture avant de les ajouter à ta banque.');
+      }
       setView('studioia');
     } catch (err) {
-      if (err?.name === 'AbortError') toast('Génération du chapitre annulée');
-      else toast('Erreur IA sur ce chapitre : ' + (err?.message || 'échec'));
+      if (err?.name === 'AbortError') toast('Génération du chapitre annulée — ton cours n’a pas changé.');
+      else toast('Enrichissement IA interrompu : ' + (err?.message || 'échec') + ' Ton cours n’a pas changé.');
     } finally {
       clearInterval(timer);
       abortRef.current = null;
       setPipeline(null);
+    }
+  };
+  /* IA présente dans le lecteur, en un appui, consentement simple par
+     envoi, jamais bloquante : notions clés à masquer, expliquer un
+     passage, résumé, questions de compréhension. Résultat affiché,
+     rien n'est intégré au cours sans l'utilisateur. */
+  const aiChapterHelp = async (kind, chapterId, passage) => {
+    const targetCh = S && S.data.cours.find(c => c.id === chapterId);
+    if (!targetCh) return null;
+    const chapterText = [targetCh.partie, targetCh.titre, targetCh.chap,
+      ...targetCh.paras.map(p => plainOf(p.t))].filter(Boolean).join('\n\n');
+    const labels = {
+      masquer: ['Choisir les notions clés à masquer avec l’IA ?', 'le texte de ce chapitre, pour repérer les notions clés à masquer (rien d’autre ne part)', 'Envoyer et choisir'],
+      expliquer: ['Expliquer ce passage avec l’IA ?', 'le passage sélectionné et le titre du chapitre, pour une explication simple', 'Envoyer et expliquer'],
+      resume: ['Résumer ce chapitre avec l’IA ?', 'le texte de ce chapitre, pour un résumé de révision', 'Envoyer et résumer'],
+      questions: ['Questions de compréhension avec l’IA ?', 'le texte de ce chapitre, pour 5 questions de compréhension (sans les réponses, pour te tester)', 'Envoyer et générer']
+    };
+    const [titre, detail, bouton] = labels[kind] || labels.resume;
+    const texte = kind === 'expliquer' ? String(passage || '') : chapterText;
+    if (!texte.trim()) { toast('Sélectionne d’abord un passage du cours.'); return null; }
+    const consent = await aiConsent({ titre, texte, detail, blocs: 1,
+      maxTokensParBloc: kind === 'masquer' ? 2000 : 3000,
+      comptes: [['Chapitre', targetCh.chap]], libelléBouton: bouton,
+      motif: 'Avant aide IA dans le lecteur', singleProvider: true });
+    if (!consent) return null;
+    const prompts = {
+      masquer: LexReaderCore.buildMaskPrompt(activeSubject.name, targetCh.chap, chapterText),
+      expliquer: { system: 'Tu es un professeur de droit français qui explique simplement, sans inventer : tu ne connais que le passage fourni. ' + LexIaCore.ISOLATION,
+        user: 'Explique ce passage du chapitre « ' + targetCh.chap + ' » à un étudiant de L1 : 1) l’idée en une phrase simple, 2) pourquoi c’est important, 3) un exemple concret, 4) le piège à éviter. Court et clair.\n\n' + LexIaCore.wrapCourse(texte, 'PASSAGE') },
+      resume: { system: 'Tu es un professeur de droit français. Tu résumes fidèlement, sans rien ajouter au cours. ' + LexIaCore.ISOLATION,
+        user: 'Résumé de révision du chapitre « ' + targetCh.chap + ' » : plan en titres courts, notions clés en gras, règles et exceptions, dates et noms à retenir. Fidèle au texte, rien d’inventé.\n\n' + LexIaCore.wrapCourse(chapterText, 'CHAPITRE') },
+      questions: { system: 'Tu es un professeur de droit français. Questions fondées uniquement sur le chapitre fourni. ' + LexIaCore.ISOLATION,
+        user: '5 questions de compréhension sur « ' + targetCh.chap + ' », du plus simple au plus exigeant, SANS les réponses (l’étudiant répond de tête, puis relit le cours). Numérotées, courtes.\n\n' + LexIaCore.wrapCourse(chapterText, 'CHAPITRE') }
+    };
+    try {
+      toast('IA en cours…');
+      const r = await callAiWithFallback({ aiCfg, preferredProvider: consent.provider,
+        allowedProviders: consent.allowedProviders,
+        systemPrompt: prompts[kind].system, userPrompt: prompts[kind].user,
+        maxTokens: kind === 'masquer' ? 2000 : 3000 });
+      if (kind === 'masquer') {
+        const terms = LexReaderCore.parseAiKeyTerms(r.text, targetCh.paras);
+        if (!terms.length) {
+          toast('L’IA n’a pas proposé de notion utilisable : masquage intelligent local à la place.');
+          return { terms: null };
+        }
+        return { terms };
+      }
+      setAiHelp({ titre: titre.replace(' ?', ''), texte: String(r.text || '').trim(), chapitre: targetCh.chap });
+      return { texte: r.text };
+    } catch (err) {
+      toast('Aide IA interrompue : ' + (err?.message || 'échec') + ' Ton cours n’a pas changé, réessaie quand tu veux.');
+      return kind === 'masquer' ? { terms: null } : null;
     }
   };
   const X = {
@@ -12481,6 +13080,7 @@ function App() {
     guardNav,
     dirtyRef,
     ask: askConfirm,
+      askPromise: askPromise,
     setDr,
     setView,
     setFcd,
@@ -12488,11 +13088,14 @@ function App() {
     cmp,
     enhanceCurrentWithAi,
     enhanceChapterWithAi,
+    aiChapterHelp,
     aiConsent,
     openCh: (ch, para) => guardNav(() => {
       setNav({
         ch,
-        para: para || null
+        para: para || null,
+        explicit: true,
+        k: Date.now()
       });
       setViewRaw('read');
     }),
@@ -12507,7 +13110,10 @@ function App() {
       setCp(ch || '');
       setView('cards');
     },
-    ws, subjects: ws.subjects, states: ws.states, lexDcRecuperer,
+    openImport: (subjectId, source) => openImportAssistant({
+      subjectId: subjectId || wsRef.current.activeSubjectId, source: source || null
+    }),
+    ws, subjects: ws.subjects, states: ws.states, lexDcRecuperer, lexDcFusionnerDirecte,
     openToday: () => setTodayOpen(true),
     openSearch: () => setSearchOpen(true),
     openExport: () => setExportOpen(true),
@@ -12518,7 +13124,13 @@ function App() {
     type: "file",
     hidden: true,
     accept: ".pdf,.docx,.txt,.md,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/json,*/*",
-    onChange: e => e.target.files?.[0] && handleFileImport(e.target.files[0], replaceDemo)
+    onChange: e => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      if (/\.json$/i.test(f.name || '') || f.type === 'application/json') handleFileImport(f, replaceDemo);
+      else openImportAssistant({ subjectId: wsRef.current.activeSubjectId, file: f, name: f.name, source: 'file' });
+    }
   }), React.createElement("header", {
     className: "lex13-topbar sticky top-0 no-print"
   },
@@ -12530,7 +13142,7 @@ function App() {
       React.createElement("span", { style: { minWidth: 0 } },
         React.createElement("span", { className: "name", title: activeSubject.name, style: { display: 'block' } }, activeSubject.name),
         React.createElement("span", { className: "mode" },
-          S.processingMode === 'ai_enhanced' ? '● Enrichi par IA' : S.processingMode === 'local_only' ? '● Lecture locale (sans IA)' : '● Espace prêt'))),
+          S.processingMode === 'ai_enhanced' ? '● Mis en forme avec ton IA' : S.processingMode === 'local_only' ? '● Cours prêt à lire' : '● Espace prêt'))),
     React.createElement("button", {
       type: "button", className: "lex13-iconbtn",
       "aria-label": "Rechercher dans le cours (Ctrl+K)", title: "Rechercher (Ctrl+K)",
@@ -12550,7 +13162,7 @@ function App() {
   }, React.createElement(LexAtelierScan, {
     X: X,
     actif: view == 'scan',
-    onImportText: file => handleFileImport(file, false)
+    onImportText: file => openImportFromTextFile(file)
   }))), /*#__PURE__*/React.createElement(ErrorBoundary, {
     key: view,
     scope: "vue",
@@ -12562,8 +13174,10 @@ function App() {
     X: X,
     nav: nav
   }), view == 'ocr' && /*#__PURE__*/React.createElement(LexDocuments, {
-    onImportText: file => handleFileImport(file, false),
-    ask: askConfirm
+    onImportText: file => openImportFromTextFile(file),
+    ask: askConfirm,
+    askPromise: askPromise,
+    subjectName: activeSubject.name
   }), view == 'plan' && React.createElement(LexV15Plan, { X: X }),
   view == 'commentaire' && React.createElement(LexV15Commentaire, { X: X }),
   view == 'droitcompare' && React.createElement(LexDcModule, { X: X }),
@@ -12635,7 +13249,7 @@ function App() {
     X: X,
     d: fcd,
     close: () => setFcd(null)
-  }), aiModal && /*#__PURE__*/React.createElement(AiModal, {
+  }), renderImportAssistant(), aiModal && /*#__PURE__*/React.createElement(AiModal, {
     cfg: aiCfg,
     setCfg: setAiCfg,
     onboarding: aiOnboardingMode,
@@ -12656,6 +13270,7 @@ function App() {
     close: () => setVersionsOpen(false),
     toast: toast,
     ask: askConfirm,
+      askPromise: askPromise,
     onRestore: restoreSnapshot
   }), dirtyPrompt && /*#__PURE__*/React.createElement(DirtyModal, {
     onSave: () => dirtyProceed('save'),
@@ -12785,9 +13400,10 @@ function ImportPreview({
     style: {
       background: 'rgba(0,0,0,.7)'
     },
-    onClick: () => prev.res(null)
+    onClick: e => { if (e.target === e.currentTarget) prev.res(null); }
   }, /*#__PURE__*/React.createElement("div", {
     className: "card p-4 w-full max-w-2xl",
+    onClick: e => e.stopPropagation(),
     role: "dialog",
     "aria-modal": "true",
     "aria-label": "Aperçu de l'import",
@@ -12800,7 +13416,7 @@ function ImportPreview({
     className: "text-lg mb-1"
   }, "Aperçu de l'import"), /*#__PURE__*/React.createElement("p", {
     className: "mu text-xs mb-2"
-  }, prev.name, " · ", secs.length, " section(s) · ", nbP, " paragraphe(s) · ", Math.round(prev.text.length / 1000), " k caractères", nW ? ' · ' + nW + ' point(s) à vérifier' : ' · structure cohérente'), /*#__PURE__*/React.createElement("div", {
+  }, prev.subjectName ? 'Dans « ' + prev.subjectName + ' » · ' : '', prev.name, " · ", secs.length, " section(s) · ", nbP, " paragraphe(s) · ", Math.round(prev.text.length / 1000), " k caractères", nW ? ' · ' + nW + ' point(s) à vérifier' : ' · structure cohérente'), /*#__PURE__*/React.createElement("div", {
     className: "text-xs mu p-2 mb-2 rounded",
     style: {
       background: 'var(--hov)',
@@ -12869,7 +13485,7 @@ function ConfirmModal({
     const esc = e => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        try { confRef.current && confRef.current.onCancel && confRef.current.onCancel(); } catch {}
+        try { if (confRef.current && typeof confRef.current.onCancel === 'function') confRef.current.onCancel(); } catch {}
         closeRef.current();
       }
     };
@@ -12913,11 +13529,31 @@ function ConfirmModal({
   if (!conf) return null;
   const locked = left > 0;
   const lbl = conf.bouton || 'Confirmer';
+  const [confErr, setConfErr] = useState('');
   const cancel = () => {
     try {
-      conf.onCancel && conf.onCancel();
-    } catch {}
+      if (typeof conf.onCancel === 'function') conf.onCancel();
+    } catch (e) { setConfErr('Annulation interrompue : ' + ((e && e.message) || 'erreur')); }
     onClose();
+  };
+  const confirm = () => {
+    if (locked) return;
+    try {
+      if (typeof conf.f !== 'function') throw new Error('Cette confirmation est incomplète : rien n’a été fait. Ferme cette fenêtre et réessaie.');
+      const r = conf.f();
+      /* Ne pas attendre f : elle peut enfiler la confirmation suivante
+         (ex. instantané impossible), qui ne s'affichera qu'après fermeture. */
+      if (r && typeof r.catch === 'function') r.catch(e => {
+        if (typeof conf.onError === 'function') conf.onError(e);
+        else console.warn('[LexOS] confirmation interrompue :', e);
+      });
+      onClose();
+    } catch (e) {
+      /* Jamais de modale zombie : l'erreur est visible DANS la modale,
+         qui reste fermable par Annuler / fond / Échap. */
+      setConfErr((e && e.message) || 'Une erreur est survenue : rien n’a été confirmé.');
+      if (typeof conf.onError === 'function') conf.onError(e);
+    }
   };
   return /*#__PURE__*/React.createElement("div", {
     ref: root,
@@ -12937,7 +13573,11 @@ function ConfirmModal({
     className: "gold font-semibold mb-2"
   }, conf.titre), /*#__PURE__*/React.createElement("p", {
     className: "mb-3 leading-relaxed"
-  }, conf.m), conf.comptes && conf.comptes.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }, conf.m), conf.detail && /*#__PURE__*/React.createElement("p", {
+    className: "mb-3 leading-relaxed mu text-sm"
+  }, conf.detail), confErr && /*#__PURE__*/React.createElement("p", {
+    className: "mb-3 text-sm", role: "alert", style: { color: 'var(--ko)' }
+  }, confErr), conf.comptes && conf.comptes.length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "flex flex-wrap gap-1.5 mb-3"
   }, conf.comptes.map(([k, v]) => /*#__PURE__*/React.createElement("span", {
     key: k,
@@ -12960,12 +13600,7 @@ function ConfirmModal({
       opacity: .45,
       cursor: 'not-allowed'
     } : {},
-    onClick: () => {
-      if (!locked) {
-        conf.f();
-        onClose();
-      }
-    }
+    onClick: confirm
   }, locked ? `${lbl} (${left}s)` : lbl))));
 }
 
@@ -13877,7 +14512,8 @@ function Para({
   setShown,
   onTag,
   onOpenAnn,
-  drag
+  drag,
+  masks
 }) {
   const {
     plain,
@@ -13898,6 +14534,7 @@ function Para({
     b.add(a.s);
     b.add(a.e);
   });
+  (masks || []).forEach(mk => { b.add(mk.s); b.add(mk.e); });
   if (drag) {
     b.add(drag.s);
     b.add(drag.e);
@@ -13913,15 +14550,17 @@ function Para({
     const hCat = h ? hlCat(h.c || h.cat) : null;
     let cls = (h ? 'hl h-' + hCat.id : '') + (segAnns.length ? ' dalloz-anchor' : '') + (drag && drag.s <= a && drag.e >= e ? drag.erase ? ' h-erase' : ' h-drag' : '');
     let click;
-    if (t) {
-      const hid = occ && !shown[k];
-      cls += hid ? ' mask' : t.k == 'art' || t.k == 'arr' || t.k == 'adage' ? ' tag' : ' kw';
+    const maskHere = (masks || []).find(mk => mk.s <= a && mk.e >= e);
+    const hid = occ && maskHere && !shown[k];
+    if (hid) cls += ' mask';
+    else if (t) cls += t.k == 'art' || t.k == 'arr' || t.k == 'adage' ? ' tag' : ' kw';
+    if (hid || t) {
       click = () => {
         if (String(getSelection())) return;
         if (hid) setShown(s => ({
           ...s,
           [k]: 1
-        }));else if (t.k == 'art' || t.k == 'arr' || t.k == 'adage') onTag(t);
+        }));else if (t && (t.k == 'art' || t.k == 'arr' || t.k == 'adage')) onTag(t);
       };
     }
     return /*#__PURE__*/React.createElement(React.Fragment, {
@@ -13934,7 +14573,7 @@ function Para({
       className: cls.trim() || undefined,
       role: click ? "button" : undefined,
       tabIndex: click ? 0 : undefined,
-      "aria-label": t && occ && !shown[k] ? "Passage masqué, activer pour révéler" : undefined,
+      "aria-label": hid ? "Notion clé masquée, activer pour révéler" : undefined,
       onKeyDown: click ? ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); click(); } } : undefined,
       style: hCat ? { '--hl-c': hlHex(hCat) } : undefined,
       onClick: click
@@ -13956,7 +14595,7 @@ function Para({
 /* ===== v10.0.1 — rendu des paragraphes mémoïsé =====
    Un paragraphe n'est re-rendu que si son texte, ses surlignages, ses annotations, le masquage ou le glissé le concernant changent.
    Les callbacks passent par une ref : jamais de fermeture périmée. Gain net sur les cours de 80 à 160 pages. */
-const _paraSame = (a, b) => a.p === b.p && (a.hl === b.hl || !(a.hl && a.hl.length) && !(b.hl && b.hl.length)) && (a.anns === b.anns || !(a.anns && a.anns.length) && !(b.anns && b.anns.length)) && a.occ === b.occ && a.shown === b.shown && a.drag === b.drag;
+const _paraSame = (a, b) => a.p === b.p && (a.hl === b.hl || !(a.hl && a.hl.length) && !(b.hl && b.hl.length)) && (a.anns === b.anns || !(a.anns && a.anns.length) && !(b.anns && b.anns.length)) && a.occ === b.occ && a.shown === b.shown && a.drag === b.drag && a.masks === b.masks;
 const _ParaCore = React.memo(Para, _paraSame);
 function ParaFast(props) {
   const ref = useRef(props);
@@ -14586,9 +15225,10 @@ function Reader({
   /* v10.0 : le garde « aucun chapitre » est sorti du composant à hooks (règles des hooks de React) */
   if (!(X.D && X.D.cours || []).length) return React.createElement(LexV15Empty, {
     titre: 'Matière vide — à toi de rentrer ton cours',
-    texte: 'Photographie ton cours (nettoyage des annotations puis OCR hors ligne), importe un document existant (PDF, Word, texte), puis connecte ton IA avec tes propres clés API pour le mettre en forme et générer QCM, flashcards et exercices. Rien n’est envoyé à une IA sans ton accord à chaque envoi.',
-    actions: [['Photographier le cours', () => X.setView && X.setView('scan')],
-      ['Document existant', () => X.setView && X.setView('ocr')],
+    texte: 'Ajoute ton cours en quelques étapes simples : photographie les pages, importe un fichier (PDF, Word, texte) ou colle le texte. Sans IA, ça marche aussi ; avec ton IA connectée, elle peut mettre le cours en forme, seulement si tu es d’accord à chaque envoi.',
+    actions: [['Ajouter mon cours', () => X.openImport && X.openImport()],
+      ['Photographier le cours', () => X.openImport ? X.openImport(null, 'photo') : (X.setView && X.setView('scan'))],
+      ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
       ['Connecter mon IA', () => X.openAi && X.openAi()]]
   });
   return /*#__PURE__*/React.createElement(ReaderInner, {
@@ -14758,6 +15398,10 @@ function ReaderInner({
   const allParas = group.flatMap(g => g.paras);
   const useSrc = !!(rec && /\.(pdf|docx)$/i.test(rec.name || '')) && viewMode === 'src';
   const [occ, setOcc] = useState(false),
+    [maskTerms, setMaskTerms] = useState(null),
+    [maskSource, setMaskSource] = useState(''),
+    [maskBusy, setMaskBusy] = useState(false),
+    [readPct, setReadPct] = useState(0),
     [shown, setShown] = useState({}),
     [sel, setSel] = useState(null),
     [docMode, setDocMode] = useState('none'),
@@ -14790,21 +15434,29 @@ function ReaderInner({
     setTocOpen(false);
     setBubble(null);
     setDrag(null);
+    setMaskTerms(null);
+    setMaskSource('');
     if (!nav.para) {
       window.scrollTo(0, 0);
       setTimeout(() => {
         const sc = scRef.current;
         if (!sc) return;
         const t = sc.querySelector('[data-sec="' + CSS.escape(String(ch.id)) + '"]');
+        /* Correctif terrain : un changement de chapitre explicite
+           (suivant/précédent, table des matières) arrive TOUJOURS en
+           haut. La reprise de position ne vaut que pour la réouverture
+           de l'app / reprise de lecture sans navigation explicite. */
         let reprise = 0;
-        try {
-          const r = JSON.parse(lex11Stockage.get('lexos_v11_lecture_reprise') || 'null');
-          if (r && r.subj === X.subjId && r.ch === ch.id && r.ratio > 0.02 && r.ratio < 0.98) reprise = r.ratio * Math.max(0, sc.scrollHeight - sc.clientHeight);
-        } catch {}
-        sc.scrollTop = reprise || (t && ch.id !== gid ? t.offsetTop - sc.offsetTop - 8 : 0);
+        if (!nav.explicit) {
+          try {
+            const r = JSON.parse(lex11Stockage.get('lexos_v11_lecture_reprise') || 'null');
+            if (r && r.subj === X.subjId && r.ch === ch.id && r.ratio > 0.02 && r.ratio < 0.98) reprise = r.ratio * Math.max(0, sc.scrollHeight - sc.clientHeight);
+          } catch {}
+        }
+        sc.scrollTop = reprise || (t && ch.id !== gid ? Math.max(0, t.offsetTop - sc.offsetTop - 8) : 0);
       }, 30);
     }
-  }, [ch.id]);
+  }, [ch.id, nav.k]);
   useEffect(() => {
     setQuick((S.notes || {})['chnote:' + gid] || '');
   }, [gid]);
@@ -15324,8 +15976,130 @@ function ReaderInner({
   if (noCh) return React.createElement(LexV15Empty, {
     titre: 'Aucun chapitre pour l’instant',
     texte: 'Importe un cours (photo, PDF, Word ou texte) pour commencer à lire et surligner.',
-    actions: [['Importer le cours', () => X.setView && X.setView('scan')], ['Document existant', () => X.setView && X.setView('ocr')]]
+    actions: [['Importer le cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))], ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))]]
   });
+  /* ---- Masquer les notions clés (local intelligent ou IA, cache) ---- */
+  const maskCacheKey = 'lexos_masques_v1_' + String(X.subjId || '') + '_' + gid;
+  const computeLocalMasks = () => {
+    const glossaire = (D.lexique || []).map(x => x.terme).filter(Boolean);
+    const surlignages = [];
+    allParas.forEach(pp => {
+      const plain = plainOf(pp.t);
+      (S.hl[pp.id] || []).forEach(h => {
+        const txt = plain.slice(h.s, h.e).trim();
+        if (txt && txt.length <= 60) surlignages.push(txt);
+      });
+    });
+    return LexReaderCore.localKeyTerms(allParas, { glossaire, surlignages });
+  };
+  const applyMasks = (terms, source) => {
+    setMaskTerms(terms);
+    setMaskSource(source);
+    setShown({});
+    setOcc(true);
+    try { lex11Stockage.set(maskCacheKey, JSON.stringify({ terms, source })); } catch {}
+  };
+  const toggleMask = () => {
+    if (occ) { setOcc(false); return; }
+    if (maskTerms && maskTerms.length) { setShown({}); setOcc(true); return; }
+    try {
+      const cached = JSON.parse(lex11Stockage.get(maskCacheKey) || 'null');
+      if (cached && Array.isArray(cached.terms) && cached.terms.length) {
+        setMaskTerms(cached.terms); setMaskSource(cached.source || 'cache');
+        setShown({}); setOcc(true); return;
+      }
+    } catch {}
+    const terms = computeLocalMasks();
+    if (!terms.length) { toast('Aucune notion clé repérée dans ce chapitre pour l’instant.'); return; }
+    applyMasks(terms, 'local');
+    toast(terms.length + ' notion(s) clé(s) masquée(s) : touche un masque pour le révéler.');
+  };
+  const maskWithAi = async () => {
+    if (maskBusy) return;
+    if (!X.aiConnected) { X.openAi && X.openAi(); return; }
+    setMaskBusy(true);
+    try {
+      const r = await X.aiChapterHelp('masquer', ch.id);
+      if (r && r.terms && r.terms.length) {
+        applyMasks(r.terms, 'ia');
+        toast(r.terms.length + ' notion(s) clé(s) choisie(s) par ton IA : touche un masque pour le révéler.');
+      } else {
+        const terms = computeLocalMasks();
+        if (terms.length) { applyMasks(terms, 'local'); toast(terms.length + ' notion(s) clé(s) masquée(s) (choix local).'); }
+      }
+    } finally { setMaskBusy(false); }
+  };
+  const masksByPara = {};
+  (maskTerms || []).forEach(t => (t.occ || []).forEach(o => {
+    (masksByPara[o.p] = masksByPara[o.p] || []).push(o);
+  }));
+  const maskCount = (maskTerms || []).reduce((n, t) => n + (t.occ || []).length, 0);
+
+  /* ---- Lu automatique : temps actif + défilement, jamais en survolant ---- */
+  const readTrackRef = useRef({ gid: null, activeSec: 0, maxRatio: 0, savedAt: 0 });
+  useEffect(() => {
+    const key = 'lexos_lecture_auto_v1';
+    let store = {};
+    try { store = JSON.parse(lex11Stockage.get(key) || '{}') || {}; } catch {}
+    const prev = store[X.subjId + ':' + gid] || {};
+    readTrackRef.current = { gid, activeSec: prev.activeSec || 0, maxRatio: prev.maxRatio || 0, savedAt: 0 };
+    setReadPct(Math.round((prev.maxRatio || 0) * 100));
+    const iv = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      const tr = readTrackRef.current;
+      if (tr.gid !== gid) return;
+      tr.activeSec += 1;
+      const now = Date.now();
+      if (now - tr.savedAt > 5000) {
+        tr.savedAt = now;
+        try {
+          const st = JSON.parse(lex11Stockage.get(key) || '{}') || {};
+          st[X.subjId + ':' + gid] = { activeSec: tr.activeSec, maxRatio: tr.maxRatio };
+          lex11Stockage.set(key, JSON.stringify(st));
+        } catch {}
+      }
+      if (!S.done[ch.id]) {
+        const ev = LexReaderCore.evaluateRead({ words, activeSec: tr.activeSec, maxRatio: tr.maxRatio });
+        if (ev.done) {
+          up(s2 => {
+            const d = { ...s2.done };
+            group.forEach(g => { d[g.id] = true; });
+            return { done: d };
+          });
+          toast('Chapitre marqué comme lu ✓ (tu peux décocher dans Outils du chapitre)');
+        }
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [gid, words]);
+  const noteScrollRatio = ratio => {
+    const tr = readTrackRef.current;
+    if (ratio > tr.maxRatio) {
+      tr.maxRatio = ratio;
+      const pct = Math.round(ratio * 100);
+      setReadPct(prev => Math.abs(prev - pct) >= 5 || pct >= 95 ? pct : prev);
+    }
+  };
+  const toggleDoneManual = () => {
+    const nv = !S.done[ch.id];
+    up(s2 => {
+      const d = { ...s2.done };
+      group.forEach(g => { d[g.id] = nv; });
+      return { done: d };
+    });
+    if (!nv) {
+      readTrackRef.current.activeSec = 0;
+      readTrackRef.current.maxRatio = 0;
+      try {
+        const key = 'lexos_lecture_auto_v1';
+        const st = JSON.parse(lex11Stockage.get(key) || '{}') || {};
+        delete st[X.subjId + ':' + gid];
+        lex11Stockage.set(key, JSON.stringify(st));
+      } catch {}
+    }
+    toast(nv ? 'Chapitre marqué comme lu ✓' : 'Chapitre marqué comme non lu');
+  };
+
   const tocJsx = /*#__PURE__*/React.createElement("aside", {
     className: "no-print mb-2"
   }, /*#__PURE__*/React.createElement("button", {
@@ -15544,24 +16318,24 @@ function ReaderInner({
         type: "button", "aria-pressed": viewMode === 'src',
         onClick: () => { setViewMode('src'); up(() => ({ viewMode: 'src' })); }
       }, "Document d’origine"))), /*#__PURE__*/React.createElement("div", {
-    className: "lex-crumb flex flex-wrap items-center justify-between gap-2 mb-2 no-print",
+    className: "lex-crumb lex-reader-crumb flex items-center justify-between gap-2 mb-1 no-print",
     style: useSrc ? {
       display: 'none'
     } : undefined
   }, /*#__PURE__*/React.createElement("div", {
-    className: "text-xs mu"
+    className: "text-xs mu lex-reader-path"
   }, [ch.partie, ch.titre, ch.sub ? ch.chap : null].filter(Boolean).join(' › ')), /*#__PURE__*/React.createElement("span", {
     className: "badge",
     title: "Progression de lecture dans ce chapitre"
   }, /*#__PURE__*/React.createElement("span", {
     ref: progTxt
   }, "0 %"), " parcouru")), /*#__PURE__*/React.createElement("div", {
-    className: "lex13-chapter-head",
+    className: "lex13-chapter-head lex-reader-head",
     style: useSrc ? {
       display: 'none'
     } : undefined
   }, /*#__PURE__*/React.createElement("h1", {
-    className: "text-2xl font-semibold flex-1",
+    className: "lex-reader-title font-semibold flex-1",
     style: {
       fontFamily: 'Georgia,"Noto Serif",serif'
     }
@@ -15573,26 +16347,10 @@ function ReaderInner({
       borderColor: 'rgba(245,158,11,.45)',
       color: 'var(--gold)'
     }
-  }, "★ ", totalAnnsCount, " annotation", totalAnnsCount > 1 ? 's' : ''), /*#__PURE__*/React.createElement("button", {
-    className: 'btn no-print ' + (S.done[ch.id] ? 'pri' : ''),
-    onClick: () => {
-      const nv = !S.done[ch.id];
-      up(s => {
-        const d = {
-          ...s.done
-        };
-        group.forEach(g => {
-          d[g.id] = nv;
-        });
-        return {
-          done: d
-        };
-      });
-      toast(S.done[ch.id] ? 'Chapitre rouvert' : 'Chapitre validé');
-    }
-  }, /*#__PURE__*/React.createElement(Ic, {
-    n: "check"
-  }), S.done[ch.id] ? 'Lu' : 'Marquer comme lu'), React.createElement("details", { className: "lex13-tools no-print" },
+  }, "★ ", totalAnnsCount, " annotation", totalAnnsCount > 1 ? 's' : ''), /*#__PURE__*/React.createElement("span", {
+    className: "badge no-print",
+    title: S.done[ch.id] ? 'Chapitre lu (décocher dans Outils du chapitre)' : 'Se marquera comme lu tout seul quand tu l’auras vraiment lu'
+  }, S.done[ch.id] ? 'Lu ✓' : 'Lecture ' + readPct + ' %'), React.createElement("details", { className: "lex13-tools no-print" },
     React.createElement("summary", null, React.createElement(Ic, { n: "more", s: 16 }), "Outils du chapitre"),
     React.createElement("div", { className: "lex13-tools-body" }, /*#__PURE__*/React.createElement("button", {
     className: "btn no-print",
@@ -15602,19 +16360,35 @@ function ReaderInner({
     },
     onClick: () => X.enhanceChapterWithAi(ch.id),
     title: "Générer ou enrichir les QCM, flashcards et fiches uniquement sur ce chapitre"
-  }, "⚡ Enrichir ce chapitre avec l'IA"), /*#__PURE__*/React.createElement("button", {
+  }, "⚡ Enrichir ce chapitre avec l'IA"), React.createElement("button", {
+    type: "button", className: "btn no-print",
+    onClick: () => X.aiConnected ? X.aiChapterHelp('resume', ch.id) : X.openAi && X.openAi()
+  }, X.aiConnected ? "Résumer avec l’IA" : "Connecter mon IA"),
+  React.createElement("button", {
+    type: "button", className: "btn no-print",
+    onClick: () => X.aiConnected ? X.aiChapterHelp('questions', ch.id) : X.openAi && X.openAi()
+  }, "Questions de compréhension"),
+  React.createElement("button", {
+    type: "button", className: "btn no-print",
+    onClick: toggleDoneManual
+  }, S.done[ch.id] ? "Marquer comme non lu" : "Marquer comme lu maintenant"),
+  /*#__PURE__*/React.createElement("button", {
     className: "btn no-print",
     onClick: () => window.print(),
     title: "Imprimer ou enregistrer cette fiche de révision en PDF"
   }, "🖨️ Imprimer / PDF"), /*#__PURE__*/React.createElement("button", {
     className: 'btn no-print ' + (occ ? 'pri' : ''),
-    onClick: () => {
-      setOcc(o => !o);
-      setShown({});
-    }
+    onClick: toggleMask,
+    title: "Masque les vraies notions clés du chapitre ; touche un masque pour le révéler"
   }, /*#__PURE__*/React.createElement(Ic, {
     n: "eye"
-  }), occ ? 'Tout révéler' : 'Occultation'), occ && /*#__PURE__*/React.createElement("button", {
+  }), occ ? 'Tout révéler (' + maskCount + ')' : 'Masquer les notions clés'),
+  React.createElement("button", {
+    type: "button", className: "btn no-print", disabled: maskBusy,
+    onClick: maskWithAi,
+    title: "Ton IA choisit les notions clés à masquer (envoi consenti, choix gardé pour ce chapitre)"
+  }, maskBusy ? "IA en cours…" : X.aiConnected ? "Choisir les notions avec l’IA" : "Connecter mon IA pour choisir"),
+  occ && /*#__PURE__*/React.createElement("button", {
     className: "btn no-print",
     onClick: () => setShown({})
   }, "Tout masquer"), /*#__PURE__*/React.createElement("button", {
@@ -15654,26 +16428,9 @@ function ReaderInner({
     type: "button",
     className: "btn text-xs",
     onClick: () => setZoom(z => Math.min(3, +(z + .25).toFixed(2)))
-  }, "+")), useSrc && /*#__PURE__*/React.createElement("button", {
-    className: 'btn text-xs ' + (S.done[ch.id] ? 'pri' : ''),
-    onClick: () => {
-      const nv = !S.done[ch.id];
-      up(s => {
-        const d = {
-          ...s.done
-        };
-        group.forEach(g => {
-          d[g.id] = nv;
-        });
-        return {
-          done: d
-        };
-      });
-      toast(nv ? 'Chapitre validé' : 'Chapitre rouvert');
-    }
-  }, /*#__PURE__*/React.createElement(Ic, {
-    n: "check"
-  }), S.done[ch.id] ? 'Lu' : 'Marquer comme lu'), /*#__PURE__*/React.createElement("span", {
+  }, "+")), useSrc && /*#__PURE__*/React.createElement("span", {
+    className: "badge"
+  }, S.done[ch.id] ? 'Lu ✓' : 'Lecture ' + readPct + ' %'), /*#__PURE__*/React.createElement("span", {
     className: "text-xs mu flex-1 text-right"
   }, useSrc ? label : '')), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -15682,7 +16439,7 @@ function ReaderInner({
         flex: 1,
         minHeight: 0
       } : {
-        height: 'calc(100dvh - 330px)',
+        height: 'calc(100dvh - 205px)',
         minHeight: 320
       }),
       marginBottom: full ? 0 : 12
@@ -15784,8 +16541,10 @@ function ReaderInner({
     ref: scRef,
     onScroll: e => {
       const t = e.currentTarget;
-      const p = Math.min(100, t.scrollTop / Math.max(1, t.scrollHeight - t.clientHeight) * 100);
+      const denom = Math.max(1, t.scrollHeight - t.clientHeight);
+      const p = t.scrollHeight <= t.clientHeight + 4 ? 100 : Math.min(100, t.scrollTop / denom * 100);
       setProg(p);
+      noteScrollRatio(p / 100);
       try { lex11Stockage.set('lexos_v11_lecture_reprise', JSON.stringify({ subj: X.subjId, ch: ch.id, ratio: p / 100 })); } catch {}
     },
     style: {
@@ -15803,7 +16562,7 @@ function ReaderInner({
     onPointerUp: hlUp,
     onPointerCancel: hlCancel
   }, /*#__PURE__*/React.createElement("div", {
-    className: "pb-4 mb-5",
+    className: "pb-2 mb-3",
     style: {
       borderBottom: '1px solid var(--bd)'
     }
@@ -15812,7 +16571,7 @@ function ReaderInner({
   }, [ch.partie, ch.titre].filter(Boolean).join(' • ')), ch.sub && group.length === 1 && /*#__PURE__*/React.createElement("div", {
     className: "text-sm gold font-medium mb-1"
   }, ch.chap), /*#__PURE__*/React.createElement("h2", {
-    className: "text-xl sm:text-2xl font-bold",
+    className: "text-lg sm:text-xl font-bold",
     style: {
       fontFamily: 'Georgia,"Noto Serif",serif'
     }
@@ -15864,6 +16623,7 @@ function ReaderInner({
       hl: S.hl[p.id] || [],
       anns: pAnns,
       occ: occ,
+      masks: masksByPara[p.id] || [],
       shown: shown,
       setShown: setShown,
       onTag: t => X.setDr(t),
@@ -16090,7 +16850,17 @@ function ReaderInner({
       addRep('review', fsel);
       setFsel(null);
     }
-  }, "↻"), /*#__PURE__*/React.createElement("button", {
+  }, "↻"), React.createElement("button", {
+    type: "button",
+    title: "Expliquer ce passage avec l’IA",
+    "aria-label": "Expliquer ce passage avec l’IA",
+    onClick: () => {
+      const txt = fsel.txt || '';
+      setFsel(null);
+      if (X.aiConnected) X.aiChapterHelp('expliquer', ch.id, txt);
+      else X.openAi && X.openAi();
+    }
+  }, "IA"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     title: "Retirer le surlignage de la sélection",
     "aria-label": "Retirer le surlignage",
@@ -16809,11 +17579,11 @@ function Quiz({
       texte: 'Génère des QCM depuis ton cours avec une IA connectée, importe un cours, ou relis le cours en attendant. Rien n’est verrouillé : le cours reste entièrement disponible.',
       actions: D.cours.length ? [
         ['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()],
-        ['Importer un cours', () => X.setView && X.setView('scan')],
+        ['Importer un cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
         ['Lire le cours', () => X.setView && X.setView('read')]
       ] : [
-        ['Photographier ou importer mon cours', () => X.setView && X.setView('scan')],
-        ['Document existant', () => X.setView && X.setView('ocr')],
+        ['Photographier ou importer mon cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
+        ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
         ['Connecter mon IA', () => X.openAi && X.openAi()]
       ]
     });
@@ -17299,10 +18069,10 @@ function Cards({
       actions: D.cours.length ? [
         ['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()],
         ['Lire le cours et sélectionner', () => X.setView && X.setView('read')],
-        ['Importer un cours', () => X.setView && X.setView('scan')]
+        ['Importer un cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))]
       ] : [
-        ['Photographier ou importer mon cours', () => X.setView && X.setView('scan')],
-        ['Document existant', () => X.setView && X.setView('ocr')],
+        ['Photographier ou importer mon cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
+        ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
         ['Connecter mon IA', () => X.openAi && X.openAi()]
       ]
     });
@@ -17604,7 +18374,7 @@ function Cases({
     className: "flex gap-2 flex-wrap justify-center"
   }, !D.cours.length && /*#__PURE__*/React.createElement("button", {
     className: "btn pri",
-    onClick: () => X.setView && X.setView('scan')
+    onClick: () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))
   }, "Photographier ou importer mon cours"), /*#__PURE__*/React.createElement("button", {
     className: "btn" + (D.cours.length ? " pri" : ""),
     onClick: () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()
@@ -17998,8 +18768,8 @@ function Repertoire({
       texte: 'Surligne et annote ton cours, importe un cours, ou génère les fiches avec une IA connectée. Les références détectées dans le cours apparaîtront ici sans IA.',
       actions: D.cours.length ? [['Lire et surligner le cours', () => X.setView && X.setView('read')],
         ['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()]]
-        : [['Photographier ou importer mon cours', () => X.setView && X.setView('scan')],
-          ['Document existant', () => X.setView && X.setView('ocr')],
+        : [['Photographier ou importer mon cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
+          ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
           ['Connecter mon IA', () => X.openAi && X.openAi()]]
     });
   }
@@ -18705,8 +19475,8 @@ function Exam({
     texte: 'Génère des QCM depuis ton cours ou importe un cours, puis reviens composer ton épreuve chronométrée.',
     actions: D.cours.length ? [['Générer avec l’IA', () => X.enhanceCurrentWithAi && X.enhanceCurrentWithAi()],
       ['Lire le cours', () => X.setView && X.setView('read')]]
-      : [['Photographier ou importer mon cours', () => X.setView && X.setView('scan')],
-        ['Document existant', () => X.setView && X.setView('ocr')],
+      : [['Photographier ou importer mon cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))],
+        ['Document existant', () => X.openImport ? X.openImport(null, 'file') : (X.setView && X.setView('ocr'))],
         ['Connecter mon IA', () => X.openAi && X.openAi()]]
   });
   if (!run) {
@@ -20422,8 +21192,8 @@ const LEX_VIEW_LABELS = {
   commentaire: { label: 'Commentaire d’arrêt', icon: 'scale', desc: 'Sens, valeur, portée, problématique et plan' },
   verify: { label: 'À vérifier', icon: 'alert', desc: 'Contenu IA non vérifié, avec source et date' },
   droitcompare: { label: 'Droit comparé — Studio et références', icon: 'scale', desc: 'QCM multi-réponses, vrai/faux, associations, chronologie, fiches et méthode, sans IA' },
-  scan: { label: 'Atelier d’import — Photo', icon: 'camera', desc: 'Photographier, nettoyer les annotations, OCR hors ligne' },
-  ocr: { label: 'Atelier d’import — Document existant', icon: 'scan', desc: 'PDF, Word ou texte déjà sur ton appareil' }
+  scan: { label: 'Photographier les pages (avancé)', icon: 'camera', desc: 'Photographier, enlever les annotations, récupérer le texte' },
+  ocr: { label: 'Document déjà sur ton appareil (avancé)', icon: 'scan', desc: 'PDF, Word ou texte, lu page par page' }
 };
 const LEX_CAUSES = [
   ['regle-inconnue', 'Règle inconnue'],
@@ -20699,11 +21469,11 @@ function LexV15Empty(props) {
       actions.map((a, i) => lex15Btn(a.label, a.onClick, i === 0 ? 'pri' : '', { key: a.label }))));
 }
 function LexV15AtelierTabs({ view, setView }) {
-  return h15('div', { className: 'lex15-tabs no-print', role: 'tablist', 'aria-label': 'Atelier d’import' },
-    [['scan', 'Photographier le cours'], ['ocr', 'Document existant (PDF, Word, texte)']].map(([v, label]) =>
+  return h15('div', { className: 'lex15-tabs no-print', role: 'tablist', 'aria-label': 'Options avancées pour ajouter un cours' },
+    [['scan', 'Photographier les pages'], ['ocr', 'Document (PDF, Word, texte)']].map(([v, label]) =>
       h15('button', { key: v, type: 'button', role: 'tab', 'aria-selected': view === v,
         className: 'btn' + (view === v ? ' pri' : ''), onClick: () => setView(v) }, label)),
-    h15('span', { className: 'mu text-xs' }, 'Un seul atelier, deux entrées : même document propre à la sortie.'));
+    h15('span', { className: 'mu text-xs' }, 'Options avancées : à la fin, appuie sur « Mettre ce texte dans mon cours ».'));
 }
 
 /* I-1 + I-10 : séance du jour (overlay, accessible du portail et d’Apprendre). */
@@ -20770,7 +21540,7 @@ function LexV15Plan({ X }) {
   };
   if (!nodes.length) return h15(LexV15Empty, { title: 'Restituer le plan',
     text: 'Aucun plan détecté dans cette matière. Importe un cours structuré (parties, titres, chapitres) pour t’entraîner à restituer son architecture.',
-    actions: [{ label: 'Importer un cours', onClick: () => X.setView('scan') },
+    actions: [{ label: 'Importer un cours', onClick: () => X.openImport ? X.openImport() : X.setView('scan') },
       { label: 'Lire le cours', onClick: () => X.setView('read') }] });
   const fragiles = nodes.filter(n => {
     const p = (S.planSrs || {})[n.id];
@@ -20981,12 +21751,14 @@ function LexV15ExportCenter({ ws, subject, S, toast, close, onImportFile }) {
 }
 
 /* Bilan v15 : calibration, causes, charge (I-2, I-10, I-17 amorce). */
-function LexV15DashExtra({ S, ws }) {
-  const cal = useMemo(() => LexV15Core.calibration(S.ev), [S.ev]);
+function LexV15DashExtra({ S, ws, X }) {
+  const state = S || (X && X.S) || {};
+  const workspace = ws || (X && X.ws) || null;
+  const cal = useMemo(() => LexV15Core.calibration(state.ev || []), [state.ev]);
   const labels = { sur: 'Quand tu dis « sûr »', hesitant: 'Quand tu hésites', hasard: 'Quand tu devines' };
   const causeLabel = v => (LEX_CAUSES.find(c => c[0] === v) || [v, v])[1];
   const causes = Object.entries(cal.causes).sort((a, b) => b[1] - a[1]);
-  const forecast = useMemo(() => ws ? LexV15Core.chargeForecast(ws, 14) : [], [ws]);
+  const forecast = useMemo(() => workspace ? LexV15Core.chargeForecast(workspace, 14) : [], [workspace]);
   const total14 = forecast.reduce((a, f) => a + f.count, 0);
   return h15('section', { className: 'card lex15-dash' },
     h15('h2', null, 'Calibration et causes d’erreur'),
@@ -21002,7 +21774,7 @@ function LexV15DashExtra({ S, ws }) {
           causes.map(([c, n]) => causeLabel(c) + ' ×' + n).join(' · ') +
           '. Confusion → Comparer ; exception → cartes principe/exception ; lecture → ralentir sur les négations.')
       : h15('p', { className: 'mu text-sm' }, 'Aucune cause d’erreur déclarée pour l’instant : après une erreur QCM, un geste suffit pour la qualifier.'),
-    ws && h15('p', { className: 'text-sm' },
+    workspace && h15('p', { className: 'text-sm' },
       'Charge prévisible toutes matières : ' + total14 + ' carte(s) échéant sous 14 jours, soit ≈ ' +
       Math.max(1, Math.round(total14 * 0.5 / 14)) + ' min/jour à rythme constant.'));
 }
@@ -21010,6 +21782,7 @@ function LexV15DashExtra({ S, ws }) {
 /* v15 I-7 : tableau comparatif libre N colonnes × critères, cellules
    manuelles sourçables, persisté dans S.comparatifsLibres. */
 function LexV15CompareLibre({ X }) {
+  const h = React.createElement;
   const list = Array.isArray(X.S.comparatifsLibres) ? X.S.comparatifsLibres : [];
   const [selId, setSelId] = useState(list[0] ? list[0].id : null);
   const [test, setTest] = useState(false);
@@ -21382,16 +22155,21 @@ const LexTesteursCore = (() => {
     if (isObj2(mig) && mig.fingerprint === fp) {
       return { action: 'deja-migre', fingerprint: fp, bilan: mig.bilan || norm.bilan };
     }
-    if (isObj2(mig) && mig.fingerprint) {
-      return { action: 'deja-migre-modifie', fingerprint: fp, bilan: norm.bilan, norm };
-    }
     if (marker.resetFingerprint === fp) {
       return { action: 'reset-supprime', fingerprint: fp, bilan: norm.bilan };
     }
-    if (subjectStarted(S)) {
-      return { action: 'matiere-commencee', fingerprint: fp, bilan: norm.bilan, norm };
-    }
-    return { action: 'migrer', fingerprint: fp, bilan: norm.bilan, norm };
+    /* Correctif terrain 2026-12-15 : un début d'activité ici (chapitre
+       feuilleté, marqué lu, quelques QCM) ne doit JAMAIS bloquer la
+       reprise. La fusion est par maximum et sans perte des deux côtés
+       (compteurs au max, notes concaténées, brouillons actuels conservés,
+       contenu propre jamais remplacé) : elle s'applique donc
+       automatiquement, matière commencée ou non, et même si l'ancienne
+       progression a changé depuis une première reprise. Seul un
+       réinitialisation délibérée de la matière (resetFingerprint)
+       l'empêche. L'ancien site étant remplacé à la même adresse, exiger
+       un fichier de sauvegarde serait un parcours mort. */
+    const fusion = subjectStarted(S) || (isObj2(mig) && !!mig.fingerprint);
+    return { action: 'migrer', fingerprint: fp, bilan: norm.bilan, norm, fusion };
   }
 
   const dayNumberOf = dateKey => {
@@ -21541,7 +22319,7 @@ const LexTesteursCore = (() => {
       if (!S.srsSettings.examAt) S.srsSettings.examAt = pro.examDate;
       else if (S.srsSettings.examAt !== pro.examDate) conflits.examAtConserve++;
     }
-    if (pro.dailyGoal) S.srsSettings.dailyGoal = pro.dailyGoal;
+    if (pro.dailyGoal && !S.srsSettings.dailyGoal) S.srsSettings.dailyGoal = pro.dailyGoal;
     const activeDays = Object.entries(pro.activity || {})
       .filter(([, v]) => (v.qcm + v.fc + v.studio + v.pomo) > 0)
       .map(([d]) => dayNumberOf(d)).sort((a, b) => a - b);
@@ -21555,11 +22333,26 @@ const LexTesteursCore = (() => {
       const last = Math.max(curAct.last || 0, activeDays[activeDays.length - 1]);
       S.act = { last, streak: Math.max(curAct.streak || 0, streak) };
     }
-    /* Additifs fidèles : tout ce qui n'a pas d'équivalent natif v15. */
+    /* Additifs fidèles : tout ce qui n'a pas d'équivalent natif v15.
+       Fusion sans perte : les records et méta déjà présents ici sont
+       conservés au maximum, jamais écrasés par l'ancienne valeur. */
+    const dcCur = isObj2(S.droitCompare) ? S.droitCompare : {};
+    const dcProCur = isObj2(dcCur.pro) ? dcCur.pro : {};
+    const maxMeta = (cur, neu, fields) => {
+      const out = { ...(isObj2(cur) ? cur : {}) };
+      for (const [id, v] of Object.entries(neu || {})) {
+        const c = out[id];
+        if (!c) { out[id] = v; continue; }
+        const m = { ...c };
+        for (const f of fields) m[f] = Math.max(Number(c[f]) || 0, Number(v[f]) || 0);
+        out[id] = m;
+      }
+      return out;
+    };
     S.droitCompare = {
-      flagged: Object.keys(st.flaggedQcm),
-      qcmMeta: Object.fromEntries(Object.entries(st.qcmStats)
-        .map(([id, q]) => [id, { attempts: q.attempts, streak: q.streak, lastSeen: q.lastSeen }])),
+      flagged: [...new Set([...(Array.isArray(dcCur.flagged) ? dcCur.flagged : []), ...Object.keys(st.flaggedQcm)])],
+      qcmMeta: maxMeta(dcCur.qcmMeta, Object.fromEntries(Object.entries(st.qcmStats)
+        .map(([id, q]) => [id, { attempts: q.attempts, streak: q.streak, lastSeen: q.lastSeen }])), ['attempts', 'streak', 'lastSeen']),
       fcMeta: Object.fromEntries(Object.entries(st.fcStats)
         .map(([id, c]) => [id, { lastGrade: c.lastGrade, easeOrigine: c.ease }])),
       lastCourseId: st.lastCourseId,
@@ -21573,10 +22366,10 @@ const LexTesteursCore = (() => {
       casAnswer: pro.casAnswer || '',
       pro: {
         dailyGoal: pro.dailyGoal || 20, checklist: pro.checklist || {},
-        activity: pro.activity || {}, vfBest: pro.vfBest || 0,
-        matchBest: pro.matchBest || 0, chronoBest: pro.chronoBest || 0,
+        activity: pro.activity || {}, vfBest: Math.max(pro.vfBest || 0, dcProCur.vfBest || 0),
+        matchBest: Math.max(pro.matchBest || 0, dcProCur.matchBest || 0), chronoBest: Math.max(pro.chronoBest || 0, dcProCur.chronoBest || 0),
         fontScale: pro.fontScale || 1, focusMode: !!pro.focusMode,
-        pomoSessions: pro.pomoSessions || 0
+        pomoSessions: Math.max(pro.pomoSessions || 0, dcProCur.pomoSessions || 0)
       }
     };
     const prevArchive = isObj2(S.legacyDroitCompare) ? S.legacyDroitCompare : null;
@@ -21826,20 +22619,24 @@ function LexDcBilan({ bilan, onClose, onOpenSubject }) {
 }
 
 const LEX_DC_AVIS_TEXTES = {
-  'illisible': 'Une progression de l’ancien site droit comparé a été trouvée à cette adresse, mais elle est illisible. Elle est conservée intacte. Tu peux récupérer ta progression avec le fichier JSON de sauvegarde de l’ancien site.',
-  'matiere-commencee': 'Ta progression de l’ancien site droit comparé a été retrouvée, mais tu as déjà commencé la matière Droit comparé ici : rien n’a été écrasé. Tu peux fusionner les deux progressions avec le fichier JSON de sauvegarde de l’ancien site (aperçu avant fusion).',
-  'deja-migre-modifie': 'Ta progression de l’ancien site droit comparé semble avoir changé depuis sa reprise automatique. Pour éviter tout double comptage, rien n’a été réappliqué. Tu peux fusionner manuellement avec le fichier JSON de sauvegarde de l’ancien site.',
-  'matiere-absente': 'Ta progression de l’ancien site droit comparé a été retrouvée, mais la matière Droit comparé n’existe plus dans ton espace. Recrée-la ou récupère ta progression depuis l’Aide.',
-  'reporte-instantane': 'Ta progression de l’ancien site droit comparé a été retrouvée, mais l’instantané de sécurité n’a pas pu être créé : la reprise est reportée à la prochaine ouverture, rien n’a été modifié.'
+  'illisible': 'On a retrouvé ton ancienne progression de droit comparé sur cet appareil, mais elle est illisible : rien n’a été touché. Si tu avais téléchargé une sauvegarde de l’ancien site, tu peux l’importer depuis l’Aide.',
+  'matiere-absente': 'On a retrouvé ton ancienne progression de droit comparé sur cet appareil. La matière Droit comparé n’est plus dans ton espace : un appui la recrée et y remet ta progression, sans rien écraser.',
+  'reporte-instantane': 'On a retrouvé ton ancienne progression de droit comparé sur cet appareil, mais la copie de sécurité n’a pas pu être créée (stockage plein ?) : rien n’a été modifié. Libère un peu de place, puis appuie sur le bouton ci-dessous.'
 };
-function LexDcAvis({ avis, onClose, onHelp }) {
+function LexDcAvis({ avis, onClose, onHelp, onFusionner }) {
   const texte = LEX_DC_AVIS_TEXTES[avis.action];
   if (!texte) return null;
+  const direct = avis.action === 'matiere-absente' || avis.action === 'reporte-instantane';
   return hT('div', { className: 'card lex-testeurs-avis', role: 'status' },
     hT('p', { className: 'text-sm' }, texte),
+    avis.bilan && hT('p', { className: 'text-sm mu' },
+      'Retrouvé : ' + avis.bilan.chapitresLus + ' chapitre(s) lu(s), ' +
+      avis.bilan.qcmTentees + ' QCM tentées, ' + avis.bilan.cartesVues + ' cartes vues.'),
     hT('div', { className: 'lex15-actions' },
-      onHelp && hT('button', { type: 'button', className: 'btn pri', onClick: onHelp },
-        'Récupérer ma progression de l’ancien site'),
+      direct && onFusionner && hT('button', { type: 'button', className: 'btn pri', onClick: onFusionner },
+        'Remettre ma progression maintenant'),
+      onHelp && hT('button', { type: 'button', className: direct ? 'btn' : 'btn pri', onClick: onHelp },
+        'Aide et sauvegarde'),
       hT('button', { type: 'button', className: 'btn', onClick: onClose }, 'Plus tard')));
 }
 
@@ -21860,8 +22657,9 @@ function LexDcSecours({ X }) {
   return hT('div', { className: 'card p-3 mt-3 text-sm' },
     hT('b', null, 'Récupérer ma progression de l’ancien site'),
     hT('p', { className: 'mu mt-1' },
-      'Si ta progression droit comparé n’a pas été reprise automatiquement (autre appareil, ' +
-      'autre adresse, navigateur différent), retourne sur l’ancien site, appuie sur ' +
+      'Ta progression est normalement reprise toute seule à la même adresse, sans rien à faire. ' +
+      'Ce secours ne sert que si tu changes d’appareil ou de navigateur et que tu avais déjà ' +
+      'téléchargé une sauvegarde de l’ancien site : appuie sur ' +
       '« Sauvegarder » pour télécharger le fichier sauvegarde_droit_compare_L1.json, ' +
       'puis importe-le ici. Un aperçu chiffré te sera montré avant toute fusion, ' +
       'et un instantané de ton espace actuel sera créé d’abord.'),
@@ -21897,7 +22695,7 @@ function LexDcModule({ X }) {
       titre: 'Studio droit comparé indisponible',
       texte: 'Cette matière ne contient pas le contenu livré de droit comparé. Réinitialise la matière Droit comparé pour restaurer le contenu livré, ou importe ton cours.',
       actions: [['Lire le cours', () => X.setView && X.setView('read')],
-        ['Importer un cours', () => X.setView && X.setView('scan')]]
+        ['Importer un cours', () => X.openImport ? X.openImport() : (X.setView && X.setView('scan'))]]
     });
   }
   const prog = S.droitCompare || {};
@@ -22201,6 +22999,776 @@ function LexDcModule({ X }) {
   }
   return hT('section', { className: 'lex15-view' }, head, body);
 }
+/* ===== LexOS Studio testeurs — assistant « Ajouter un cours » =====
+   Parcours unique débutant en 5 étapes, en français simple :
+   1 matière explicite → 2 ajouter (photo / fichier / coller) →
+   3 texte récupéré → 4 mise en forme (IA consentie ou simple) →
+   5 confirmation + « Ouvrir mon cours ».
+   Un seul overlay : les étapes internes n'empilent aucune fenêtre,
+   donc aucun enchaînement de modales ne peut renvoyer au portail.
+   L'import ne dépend jamais de l'IA : échec, délai dépassé ou réponse
+   inutilisable = mise en forme simple immédiate, cours ajouté quand même.
+   Aucun envoi IA sans le geste explicite de l'étape 4 (consentement
+   par envoi, intégré en langage clair). */
+const LexImportCore = (() => {
+  const mots = texte => {
+    const t = String(texte || '').trim();
+    return t ? t.split(/\s+/u).filter(Boolean).length : 0;
+  };
+  const pagesReperees = texte => {
+    const m = String(texte || '').match(/---\s*Page\s+\d+/gi);
+    return m ? m.length : 0;
+  };
+  const fmt = n => {
+    try { return Number(n || 0).toLocaleString('fr-FR'); } catch { return String(n || 0); }
+  };
+  /* Découpe un gros cours en parties envoyables une à une à l'IA,
+     en coupant de préférence aux paragraphes / titres. */
+  const decouper = (texte, taille = 9000) => {
+    const t = String(texte || '').trim();
+    if (!t) return [];
+    if (typeof chunkCourseText === 'function') {
+      try {
+        const c = chunkCourseText(t, taille).filter(x => x && x.trim());
+        if (c.length) return c;
+      } catch {}
+    }
+    const out = [];
+    let reste = t;
+    while (reste.length > taille) {
+      let cut = reste.lastIndexOf('\n\n', taille);
+      if (cut < taille * 0.4) cut = reste.lastIndexOf('\n', taille);
+      if (cut < taille * 0.4) cut = taille;
+      out.push(reste.slice(0, cut).trim());
+      reste = reste.slice(cut).trim();
+    }
+    if (reste) out.push(reste);
+    return out.filter(Boolean);
+  };
+  const pli = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  /* Valide la mise en forme renvoyée par l'IA. Exigence centrale :
+     ne rien perdre du cours. Une réponse qui résume, invente ou
+     tronque est refusée et l'appelant retombe sur la mise en forme
+     simple (texte intégral conservé). */
+  const validerMiseEnForme = (brut, texteSource, nomMatiere) => {
+    let liste = null;
+    if (Array.isArray(brut)) liste = brut;
+    else if (brut && Array.isArray(brut.chapitres)) liste = brut.chapitres;
+    else if (brut && Array.isArray(brut.cours)) liste = brut.cours;
+    else if (brut && Array.isArray(brut.sections)) liste = brut.sections;
+    if (!liste || !liste.length) return { ok: false, raison: 'réponse vide ou illisible' };
+    const cours = [];
+    for (const ch of liste) {
+      if (!ch || typeof ch !== 'object') continue;
+      const titre = String(ch.titre || ch.chap || ch.title || '').trim().slice(0, 220);
+      const parasBruts = ch.paragraphes || ch.paras || ch.paragraphs || ch.texte || [];
+      const paras = (Array.isArray(parasBruts) ? parasBruts : [parasBruts])
+        .map(p => String((p && typeof p === 'object') ? (p.t || p.texte || '') : (p || '')).trim())
+        .filter(Boolean)
+        .map(t => ({ t }));
+      if (!paras.length) continue;
+      cours.push({
+        partie: String(ch.partie || nomMatiere || 'Cours').trim().slice(0, 220) || 'Cours',
+        titre: String(ch.sousTitre || ch.titrePlan || 'Plan du cours').trim().slice(0, 220) || 'Plan du cours',
+        chap: titre || 'Chapitre ' + (cours.length + 1),
+        sub: String(ch.sub || '').trim().slice(0, 220),
+        paras
+      });
+    }
+    if (!cours.length) return { ok: false, raison: 'aucun chapitre utilisable' };
+    const texteRendu = cours.flatMap(c => [c.chap, ...c.paras.map(p => p.t)]).join('\n');
+    const src = String(texteSource || '');
+    if (src.trim().length > 400) {
+      const ratio = texteRendu.length / Math.max(1, src.length);
+      if (ratio < 0.55) return { ok: false, raison: 'texte trop raccourci (risque de perte)' };
+      if (ratio > 1.45) return { ok: false, raison: 'texte trop allongé (ajouts possibles)' };
+      const motsSrc = new Set(pli(src).split(' ').filter(w => w.length > 3));
+      const motsRendus = new Set(pli(texteRendu).split(' ').filter(w => w.length > 3));
+      if (motsSrc.size > 40) {
+        let communs = 0;
+        motsSrc.forEach(w => { if (motsRendus.has(w)) communs++; });
+        if (communs / motsSrc.size < 0.6) {
+          return { ok: false, raison: 'le texte rendu ne correspond pas assez à ton cours' };
+        }
+      }
+    }
+    return {
+      ok: true,
+      data: {
+        cours, articles: [], arrets: [], lexique: [], comparaisons: [],
+        quiz: [], flashcards: [], casPratiques: []
+      }
+    };
+  };
+  /* Problèmes visibles à signaler à l'étape 3 (et eux seuls). */
+  const problemesTexte = texte => {
+    const t = String(texte || '');
+    const out = [];
+    const nbMots = mots(t);
+    if (nbMots > 0 && nbMots < 40) out.push('Il y a très peu de texte : vérifie que tout ton cours est bien là.');
+    const illisibles = (t.match(/\uFFFD/g) || []).length;
+    if (illisibles > 5) out.push('Quelques caractères sont illisibles. La mise en forme avec ton IA, à l’étape suivante, peut aider à nettoyer ; sinon relis ces passages dans ton document d’origine.');
+    const paras = t.split(/\n{2,}/).map(x => x.trim()).filter(x => x.length > 80);
+    const seen = new Set(); let doublons = 0;
+    paras.forEach(x => { const k = x.slice(0, 120); if (seen.has(k)) doublons++; seen.add(k); });
+    if (doublons > 0) out.push(doublons + ' passage(s) semble(nt) en double. Tu peux continuer : rien n’est enlevé sans toi, et tu pourras corriger dans le cours.');
+    if (nbMots > 800 && !/(partie|titre|chapitre|section)\s+\d/i.test(t)) {
+      out.push('Aucun titre de chapitre net n’a été repéré. La mise en forme avec ton IA, à l’étape suivante, est conseillée pour découper le cours proprement ; la mise en forme simple marchera aussi.');
+    }
+    const lignes = t.split('\n').filter(x => x.trim());
+    const courtes = lignes.filter(x => x.trim().length < 25).length;
+    if (lignes.length > 40 && courtes / lignes.length > 0.6) {
+      out.push('Le texte semble découpé en toutes petites lignes (fréquent avec un PDF). La mise en forme avec ton IA peut reconstruire les paragraphes.');
+    }
+    return out;
+  };
+  return { mots, pagesReperees, fmt, decouper, validerMiseEnForme, problemesTexte };
+})();
+
+const LEX_IMPORT_DRAFT_KEY = 'lexos_import_assistant_draft_v1';
+
+function LexImportAssistant(props) {
+  const p = props || {};
+  const h = React.createElement;
+  const subjects = p.subjects || [];
+  const states = p.states || {};
+  const draft0 = (() => {
+    if (p.initialText || p.initialFile) return null;
+    try {
+      const raw = safeStorage.get(LEX_IMPORT_DRAFT_KEY);
+      const o = raw ? JSON.parse(raw) : null;
+      return o && typeof o === 'object' && typeof o.text === 'string' && o.text.trim() ? o : null;
+    } catch { return null; }
+  })();
+  const [step, setStep] = useState(p.initialText ? 3 : (draft0 ? 3 : 1));
+  const [subjectId, setSubjectId] = useState(
+    p.initialSubjectId || (draft0 && draft0.subjectId) ||
+    (subjects.length === 1 ? subjects[0].id : null));
+  const [text, setText] = useState(p.initialText || (draft0 && draft0.text) || '');
+  const [name, setName] = useState(p.initialName || (draft0 && draft0.name) || '');
+  const [pages, setPages] = useState(p.initialPages || (draft0 && draft0.pages) || 0);
+  const [source, setSource] = useState(p.initialSource || (draft0 && draft0.source) || null);
+  const [paste, setPaste] = useState('');
+  const [mode, setMode] = useState('ajouter');
+  const [busy, setBusy] = useState('');
+  const [progress, setProgress] = useState('');
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  const [aiNote, setAiNote] = useState('');
+  const [snapshotWarn, setSnapshotWarn] = useState(false);
+  const [retryMode, setRetryMode] = useState(false);
+  const [reprise] = useState(!!draft0);
+  const fileRef = useRef(p.initialFile || null);
+  const inputRef = useRef(null);
+  const pendingRef = useRef(null);
+  const abortRef = useRef(null);
+  const returnStepRef = useRef(2);
+
+  const subject = subjects.find(s => s.id === subjectId) || null;
+  const subjectState = subject ? states[subject.id] : null;
+  const existingChapters = subjectState && subjectState.data &&
+    Array.isArray(subjectState.data.cours) ? subjectState.data.cours.length : 0;
+  const hasExisting = existingChapters > 0 &&
+    !(typeof isPlaceholderData === 'function' && isPlaceholderData(subjectState.data));
+  const nbMots = LexImportCore.mots(text);
+  const nbPages = pages || LexImportCore.pagesReperees(text);
+  const chunks = text ? LexImportCore.decouper(text).length : 0;
+
+  /* Reprise sans tout recommencer : le brouillon survit à une fermeture. */
+  useEffect(() => {
+    if (step === 5) return;
+    try {
+      if (text.trim()) {
+        safeStorage.set(LEX_IMPORT_DRAFT_KEY, JSON.stringify({
+          subjectId, text, name, pages, source, savedAt: Date.now()
+        }));
+      }
+    } catch {}
+  }, [subjectId, text, name, pages, source, step]);
+
+  const clearDraft = () => { try { safeStorage.remove(LEX_IMPORT_DRAFT_KEY); } catch {} };
+  const close = () => { if (!busy && typeof p.onClose === 'function') p.onClose(); };
+
+  const goSubjectStep = fromStep => { returnStepRef.current = fromStep; setStep(1); };
+  const continueFromSubject = () => {
+    if (!subject) { setError('Choisis d’abord la matière dans laquelle mettre ce cours.'); return; }
+    setError('');
+    if (text.trim()) { setStep(3); return; }
+    setStep(2);
+    if (fileRef.current) {
+      const f = fileRef.current;
+      setTimeout(() => readFile(f), 60);
+    }
+  };
+
+  const readFile = async file => {
+    if (!file || busy) return;
+    setError(''); setBusy('lecture'); setSource('file');
+    setName(file.name || 'Mon fichier');
+    setProgress('Lecture de ton fichier…');
+    try {
+      const out = await p.extractFile(file, ({ page, total }) => {
+        setProgress('Lecture de ton fichier… page ' + page + ' sur ' + total);
+      });
+      const t = (out && out.text) || '';
+      if (!t.trim() || LexImportCore.mots(t) < 5) {
+        setError('Je n’ai pas trouvé de texte lisible dans ce fichier. Si ce sont des pages photographiées ou scannées, choisis « Photographier les pages » : LexOS lira les pages une à une.');
+        setBusy(''); setProgress('');
+        return;
+      }
+      fileRef.current = file;
+      setText(t);
+      setPages((out && out.pages) || LexImportCore.pagesReperees(t));
+      setBusy(''); setProgress('');
+      setStep(3);
+    } catch (e) {
+      setBusy(''); setProgress('');
+      setError('Je n’ai pas réussi à lire ce fichier (' + ((e && e.message) || 'erreur') +
+        '). Rien n’est perdu : réessaie, choisis un autre fichier, ou colle le texte.');
+    }
+  };
+
+  const usePaste = () => {
+    if (LexImportCore.mots(paste) < 5) {
+      setError('Colle d’abord le texte de ton cours dans la grande case.');
+      return;
+    }
+    setError(''); setText(paste); setName('Texte collé'); setPages(0);
+    setSource('paste'); fileRef.current = null;
+    setStep(3);
+  };
+
+  const commit = async (aiData, note, forceNoSnapshot) => {
+    setBusy('ajout'); setProgress('Ajout à ton cours…');
+    try {
+      const res = await p.commitImport({
+        subjectId,
+        text,
+        name: name || 'Mon cours',
+        file: fileRef.current,
+        mode: retryMode ? 'ajouter' : mode,
+        aiData: aiData || null,
+        removeChapterIds: retryMode && result
+          ? (result.chapters || []).map(c => c.id) : [],
+        forceNoSnapshot: !!forceNoSnapshot
+      });
+      setBusy(''); setProgress('');
+      if (res && res.code === 'snapshot') {
+        pendingRef.current = { aiData: aiData || null, note: note || '' };
+        setSnapshotWarn(true);
+        return;
+      }
+      if (!res || !res.ok) {
+        setError((res && res.message) ||
+          'L’ajout n’a pas abouti. Ton texte est toujours là : réessaie, rien n’a été modifié dans ta matière.');
+        return;
+      }
+      setSnapshotWarn(false);
+      setAiNote(note || '');
+      setResult(res);
+      setRetryMode(false);
+      clearDraft();
+      setStep(5);
+    } catch (e) {
+      setBusy(''); setProgress('');
+      setError('L’ajout n’a pas abouti (' + ((e && e.message) || 'erreur') +
+        '). Ton texte est toujours là : réessaie, rien n’a été modifié dans ta matière.');
+    }
+  };
+
+  const formatSimple = () => { setError(''); commit(null, ''); };
+
+  const formatAi = async () => {
+    if (!p.aiConnected || busy) return;
+    setError(''); setSnapshotWarn(false);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    abortRef.current = controller;
+    setBusy('ia');
+    setProgress(chunks > 1
+      ? 'Ton cours est long : je l’envoie à ton IA en ' + chunks + ' parties, une à une…'
+      : 'Envoi à ton IA pour la mise en forme…');
+    let out = null;
+    try {
+      out = await p.runAiFormat(
+        { subjectId, subjectName: subject ? subject.name : '', text, name },
+        ({ done, total }) => setProgress(
+          'Mise en forme par ton IA : partie ' + done + ' sur ' + total + '…'),
+        controller ? controller.signal : null);
+    } catch (e) {
+      out = { ok: false, message: (e && e.message) || 'erreur' };
+    }
+    abortRef.current = null;
+    if (out && out.ok && out.data) {
+      await commit(out.data, 'Mise en forme faite par ton IA, relue et vérifiée par LexOS avant l’ajout.');
+      return;
+    }
+    const raison = (out && out.message) || 'pas de réponse utilisable';
+    if (retryMode && result) {
+      /* Le cours est déjà là : un nouvel échec IA ne doit rien ré-ajouter. */
+      setBusy(''); setProgress('');
+      setAiNote('Ton IA n’a pas répondu utilisablement (' + raison +
+        '). Ton cours, déjà ajouté, est inchangé. Tu pourras réessayer plus tard.');
+      setRetryMode(false);
+      setStep(5);
+      return;
+    }
+    await commit(null,
+      'Ton IA n’a pas répondu utilisablement (' + raison +
+      '). Pas de panique : ton cours a été mis en forme simplement, sans IA, et il est bien là. ' +
+      'Tu pourras réessayer la mise en forme IA plus tard.');
+  };
+
+  const cancelAi = () => { if (abortRef.current) abortRef.current.abort(); };
+
+  const bigBtn = (label, desc, onClick, opts) => {
+    const o = opts || {};
+    return h('button', {
+      type: 'button', className: 'lex-import-choice' + (o.primary ? ' pri' : ''),
+      onClick, disabled: !!o.disabled, 'aria-pressed': o.pressed
+    },
+      h('span', { className: 'lex-import-choice-t' }, label),
+      desc && h('span', { className: 'lex-import-choice-d' }, desc));
+  };
+  const navRow = (backLabel, backFn, nextLabel, nextFn, nextDisabled) =>
+    h('div', { className: 'lex-import-nav' },
+      backFn && h('button', {
+        type: 'button', className: 'btn lex-import-btn', onClick: backFn, disabled: !!busy
+      }, backLabel || '← Retour'),
+      nextFn && h('button', {
+        type: 'button', className: 'btn pri lex-import-btn lex-import-next',
+        onClick: nextFn, disabled: !!busy || !!nextDisabled
+      }, nextLabel));
+
+  const subjectLine = subject && h('p', { className: 'lex-import-subjectline' },
+    'Matière : ', h('strong', null, subject.name), ' ',
+    h('button', {
+      type: 'button', className: 'btn text-xs lex-import-btn',
+      onClick: () => goSubjectStep(step), disabled: !!busy
+    }, 'Changer'));
+
+  let body = null;
+  if (step === 1) {
+    body = h('div', null,
+      h('h3', { className: 'lex-import-h' }, 'Dans quelle matière ?'),
+      h('p', { className: 'mu' },
+        'Choisis la matière qui recevra ce cours. Tu pourras encore changer d’avis avant la fin.'),
+      reprise && h('p', { className: 'lex-import-note', role: 'status' },
+        'On reprend où tu t’étais arrêté : ton texte récupéré est toujours là.'),
+      h('div', { className: 'lex-import-list', role: 'radiogroup', 'aria-label': 'Matière du cours' },
+        subjects.map(s => {
+          const st = states[s.id];
+          const n = st && st.data && Array.isArray(st.data.cours) ? st.data.cours.length : 0;
+          const vide = n === 0 || (typeof isPlaceholderData === 'function' && isPlaceholderData(st && st.data));
+          return h('button', {
+            key: s.id, type: 'button', role: 'radio',
+            'aria-checked': subjectId === s.id,
+            className: 'lex-import-choice' + (subjectId === s.id ? ' on' : ''),
+            onClick: () => { setSubjectId(s.id); setError(''); }
+          },
+            h('span', { className: 'lex-import-choice-t' },
+              (subjectId === s.id ? '● ' : '○ ') + s.name),
+            h('span', { className: 'lex-import-choice-d' },
+              vide ? 'Vide, prête à recevoir ton cours'
+                : 'Contient déjà un cours (' + n + ' chapitre' + (n > 1 ? 's' : '') + ')'));
+        })),
+      subject && hasExisting && h('p', { className: 'lex-import-note', role: 'status' },
+        '« ' + subject.name + ' » contient déjà un cours. À l’étape de mise en forme, ' +
+        'tu choisiras d’ajouter ce nouveau cours à la suite (le choix sûr) ou de remplacer l’ancien.'),
+      navRow(null, null, 'Continuer', continueFromSubject, !subject));
+  } else if (step === 2) {
+    body = h('div', null,
+      h('h3', { className: 'lex-import-h' }, 'Ajoute ton cours'),
+      subjectLine,
+      h('p', { className: 'mu' }, 'Choisis la façon la plus simple pour toi :'),
+      h('input', {
+        ref: inputRef, type: 'file', hidden: true,
+        accept: '.pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain',
+        'aria-label': 'Choisir le fichier de ton cours',
+        onChange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) readFile(f); }
+      }),
+      bigBtn('Photographier les pages',
+        'Avec l’appareil photo de ton téléphone. Tu pourras enlever tes annotations manuscrites avant que LexOS lise les pages.',
+        () => { if (typeof p.onOpenAdvanced === 'function') p.onOpenAdvanced('photo', subjectId); }),
+      bigBtn('Importer un fichier',
+        'Un PDF, un document Word ou un fichier texte déjà sur ton appareil.',
+        () => inputRef.current && inputRef.current.click(), { disabled: !!busy }),
+      h('div', { className: 'lex-import-paste' },
+        h('label', { className: 'lex-import-label', htmlFor: 'lex-import-paste' },
+          'Ou colle le texte de ton cours'),
+        h('textarea', {
+          id: 'lex-import-paste', className: 'lex-import-textarea', rows: 6,
+          value: paste, placeholder: 'Colle ici le texte de ton cours…',
+          onChange: e => setPaste(e.target.value)
+        }),
+        h('button', {
+          type: 'button', className: 'btn pri lex-import-btn',
+          onClick: usePaste, disabled: !!busy
+        }, 'Coller du texte et continuer')),
+      !p.aiConnected && h('p', { className: 'lex-import-note' },
+        'Aucune IA connectée pour l’instant, et ce n’est pas un problème : ' +
+        'ton cours sera mis en forme simplement. Tu pourras connecter une IA plus tard si tu veux.'),
+      h('details', { className: 'lex-import-details' },
+        h('summary', null, 'Options avancées'),
+        h('p', { className: 'mu text-sm' },
+          'Pour les réglages fins : lire un document page par page, choisir une partie d’un très long PDF, ' +
+          'ou préparer les pages photographiées en détail.'),
+        h('div', { className: 'lex-import-nav' },
+          h('button', {
+            type: 'button', className: 'btn lex-import-btn',
+            onClick: () => { if (typeof p.onOpenAdvanced === 'function') p.onOpenAdvanced('document', subjectId); }
+          }, 'Ouvrir les options avancées (document)'),
+          h('button', {
+            type: 'button', className: 'btn lex-import-btn',
+            onClick: () => { if (typeof p.onOpenAdvanced === 'function') p.onOpenAdvanced('menu', subjectId); }
+          }, 'Toutes les options avancées'))),
+      navRow('← Retour', () => goSubjectStep(2), null, null));
+  } else if (step === 3) {
+    const problemes = LexImportCore.problemesTexte(text);
+    body = h('div', null,
+      h('h3', { className: 'lex-import-h' }, 'Voici le texte récupéré'),
+      subjectLine,
+      h('p', { className: 'mu', role: 'status' },
+        (name ? '« ' + name + ' » · ' : '') +
+        (nbPages ? nbPages + ' page' + (nbPages > 1 ? 's' : '') + ' · ' : '') +
+        'environ ' + LexImportCore.fmt(nbMots) + ' mots.'),
+      problemes.length
+        ? problemes.map((x, i) => h('p', { key: i, className: 'lex-import-warn', role: 'alert' }, x))
+        : h('p', { className: 'lex-import-note' },
+            'Le texte a bien été récupéré. Tu n’as rien à corriger, sauf si tu vois une erreur : ' +
+            'tu peux toucher le texte pour le modifier.' +
+            (p.aiConnected ? ' À l’étape suivante, ton IA peut le mettre en forme en chapitres propres.' : '')),
+      h('label', { className: 'lex-import-label', htmlFor: 'lex-import-texte' },
+        'Texte de ton cours (modifiable)'),
+      h('textarea', {
+        id: 'lex-import-texte', className: 'lex-import-textarea lex-import-texte',
+        value: text, rows: 12,
+        onChange: e => setText(e.target.value)
+      }),
+      navRow('← Retour', () => setStep(2), 'Continuer', () => {
+        if (LexImportCore.mots(text) < 5) {
+          setError('Le texte est presque vide : reviens en arrière et ajoute ton cours.');
+          return;
+        }
+        setError(''); setStep(4);
+      }));
+  } else if (step === 4) {
+    body = h('div', null,
+      h('h3', { className: 'lex-import-h' }, 'Mets-le en forme'),
+      subjectLine,
+      h('p', { className: 'mu' },
+        'LexOS va découper ton cours en chapitres lisibles dans « ' +
+        (subject ? subject.name : '') + ' » (environ ' + LexImportCore.fmt(nbMots) + ' mots).'),
+      hasExisting && !retryMode && h('div', { className: 'lex-import-list', role: 'radiogroup', 'aria-label': 'Ajouter ou remplacer' },
+        bigBtn('Ajouter à la suite de mon cours actuel',
+          'Le choix sûr : rien de ton cours actuel n’est enlevé.',
+          () => setMode('ajouter'), { pressed: mode === 'ajouter' }),
+        bigBtn('Remplacer mon cours actuel',
+          'L’ancien cours de cette matière sera enlevé et remplacé par celui-ci. Une copie de secours est gardée avant.',
+          () => setMode('remplacer'), { pressed: mode === 'remplacer' })),
+      retryMode && h('p', { className: 'lex-import-note' },
+        'Ton cours est déjà ajouté. Si la mise en forme IA réussit cette fois, elle remplacera ' +
+        'seulement les chapitres ajoutés à l’instant ; le reste de ta matière ne bouge pas.'),
+      snapshotWarn && h('div', { className: 'lex-import-warn', role: 'alert' },
+        h('p', null,
+          'La copie de secours automatique n’a pas pu être créée (stockage plein ou indisponible). ' +
+          'Ton texte est toujours là. Tu peux continuer quand même, ou annuler et libérer de la place.'),
+        h('div', { className: 'lex-import-nav' },
+          h('button', {
+            type: 'button', className: 'btn lex-import-btn',
+            onClick: () => setSnapshotWarn(false), disabled: !!busy
+          }, 'Annuler'),
+          h('button', {
+            type: 'button', className: 'btn pri lex-import-btn',
+            disabled: !!busy,
+            onClick: () => {
+              const pend = pendingRef.current || {};
+              setSnapshotWarn(false);
+              commit(pend.aiData || null, pend.note || '', true);
+            }
+          }, 'Continuer quand même'))),
+      p.aiConnected
+        ? h('div', null,
+            h('p', { className: 'lex-import-note' },
+              'Ton IA connectée : ' + (p.aiLabel || 'ton IA') + '. Si tu appuies sur le gros bouton, ' +
+              'le texte de ton cours' + (chunks > 1 ? ', découpé en ' + chunks + ' parties envoyées une à une,' : '') +
+              ' partira chez ' + (p.aiLabel || 'ton IA') + ' pour être mis en forme en chapitres. ' +
+              (typeof p.aiCostText === 'function' ? p.aiCostText(text) + ' ' : '') +
+              'Rien d’autre ne part : ni tes photos, ni tes annotations, ni ta progression. ' +
+              'Si ton IA ne répond pas, ton cours sera mis en forme simplement et ajouté quand même.'),
+            h('button', {
+              type: 'button', className: 'btn pri lex-import-btn lex-import-main',
+              onClick: formatAi, disabled: !!busy
+            }, retryMode ? 'Réessayer la mise en forme IA'
+              : 'Mettre en forme avec mon IA et ajouter à mon cours'),
+            !retryMode && h('button', {
+              type: 'button', className: 'btn lex-import-btn lex-import-main2',
+              onClick: formatSimple, disabled: !!busy
+            }, 'Mise en forme simple, sans rien envoyer à une IA'))
+        : h('div', null,
+            h('p', { className: 'lex-import-note' },
+              'Aucune IA connectée : ton cours sera mis en forme simplement, tout de suite, ' +
+              'sans rien envoyer nulle part. C’est suffisant pour lire et surligner ton cours.'),
+            h('button', {
+              type: 'button', className: 'btn pri lex-import-btn lex-import-main',
+              onClick: formatSimple, disabled: !!busy
+            }, 'Mettre en forme et ajouter à mon cours'),
+            typeof p.onConnectAi === 'function' && h('button', {
+              type: 'button', className: 'btn lex-import-btn lex-import-main2',
+              onClick: () => p.onConnectAi(), disabled: !!busy
+            }, 'Connecter une IA (optionnel)')),
+      h('details', { className: 'lex-import-details' },
+        h('summary', null, 'Détails techniques'),
+        h('p', { className: 'mu text-sm' },
+          'La mise en forme simple repère les titres de ton cours (parties, titres, chapitres, sections) ' +
+          'et garde ton texte en entier, sans rien inventer. La mise en forme IA demande à ton IA de ' +
+          'découper le texte en chapitres ; LexOS vérifie que le texte rendu correspond bien à ton cours ' +
+          'avant de l’accepter, sinon il garde la mise en forme simple.')),
+      navRow('← Retour', () => setStep(3), null, null));
+  } else if (step === 5 && result) {
+    const chapitres = result.chapters || [];
+    body = h('div', null,
+      h('h3', { className: 'lex-import-h' }, 'C’est dans ton cours'),
+      h('p', { role: 'status' },
+        h('strong', null, result.chapterCount + ' chapitre' + (result.chapterCount > 1 ? 's' : '')),
+        ' ajouté' + (result.chapterCount > 1 ? 's' : '') + ' dans « ' + result.subjectName + ' »' +
+        (result.mode === 'remplacer' ? ', à la place de l’ancien cours' : '') +
+        '. Ta matière compte maintenant ' + result.totalChapters + ' chapitre' +
+        (result.totalChapters > 1 ? 's' : '') + '.'),
+      aiNote && h('p', { className: 'lex-import-note', role: 'status' }, aiNote),
+      (result.warnings || []).map((w, i) =>
+        h('p', { key: i, className: 'lex-import-warn', role: 'alert' }, w)),
+      chapitres.length > 0 && h('ol', { className: 'lex-import-chapters' },
+        chapitres.map(c => h('li', { key: c.id }, c.title))),
+      h('button', {
+        type: 'button', className: 'btn pri lex-import-btn lex-import-main',
+        onClick: () => {
+          if (typeof p.onOpenCourse === 'function') {
+            p.onOpenCourse(result.subjectId, chapitres.length ? chapitres[0].id : null);
+          }
+        }
+      }, 'Ouvrir mon cours'),
+      p.aiConnected && h('p', { className: 'lex-import-note' },
+        'Ensuite, depuis ton cours : « Enrichir ce chapitre avec l’IA » crée QCM et flashcards, ' +
+        'et « Masquer les notions clés » t’entraîne à retrouver les notions importantes.'),
+      p.aiConnected && !/faite par ton IA/.test(aiNote) && h('button', {
+        type: 'button', className: 'btn lex-import-btn lex-import-main2',
+        onClick: () => { setRetryMode(true); setError(''); setStep(4); }
+      }, 'Réessayer la mise en forme IA'),
+      h('div', { className: 'lex-import-nav' },
+        h('button', {
+          type: 'button', className: 'btn lex-import-btn',
+          onClick: () => {
+            setResult(null); setAiNote(''); setText(''); setName('');
+            setPages(0); setPaste(''); fileRef.current = null; setStep(1);
+          }
+        }, 'Ajouter un autre cours'),
+        h('button', {
+          type: 'button', className: 'btn lex-import-btn', onClick: close
+        }, 'Fermer')));
+  }
+
+  return h('div', {
+    className: 'fixed inset-0 lex-import-veil',
+    'data-lex-noesc': busy ? true : undefined,
+    onClick: e => { if (e.target === e.currentTarget) close(); }
+  },
+    h('div', {
+      className: 'card lex-import-panel', role: 'dialog', 'aria-modal': 'true',
+      'aria-label': 'Ajouter un cours, étape ' + step + ' sur 5',
+      onClick: e => e.stopPropagation()
+    },
+      h('div', { className: 'lex-import-head' },
+        h('div', null,
+          h('h2', { className: 'lex-import-title' }, 'Ajouter un cours'),
+          h('p', { className: 'mu text-sm', 'aria-live': 'polite' },
+            'Étape ' + step + ' sur 5')),
+        h('button', {
+          type: 'button', className: 'lex-import-close',
+          'aria-label': 'Fermer l’ajout de cours',
+          onClick: close, disabled: !!busy
+        }, '×')),
+      h('div', {
+        className: 'lex-import-progress', role: 'progressbar',
+        'aria-valuemin': 1, 'aria-valuemax': 5, 'aria-valuenow': step,
+        'aria-label': 'Avancement : étape ' + step + ' sur 5'
+      }, h('i', { style: { width: (step / 5 * 100) + '%' } })),
+      error && h('p', { className: 'lex-import-warn', role: 'alert' }, error),
+      busy && h('div', { className: 'lex-import-busy', role: 'status', 'aria-live': 'polite' },
+        h('p', null, progress || 'Un instant…'),
+        busy === 'ia' && h('button', {
+          type: 'button', className: 'btn lex-import-btn', onClick: cancelAi
+        }, 'Arrêter l’IA et mettre en forme simplement')),
+      body));
+}
+/* ===== LexOS Studio testeurs — lecteur intelligent =====
+ * 1) « Masquer les notions clés » : sélection intelligente locale
+ *    (termes définis, balises key filtrées, gras, références juridiques,
+ *    glossaire, surlignages) ou par l'IA connectée (consentement simple,
+ *    sélection mise en cache par chapitre). Jamais de mot grammatical
+ *    ou trivial (« moins », une date seule, « dans l'espace »…).
+ * 2) « Lu » automatique : temps actif réel rapporté au temps de lecture
+ *    estimé + progression de défilement. Traverser le chapitre en
+ *    survolant ne valide rien.
+ * Cœur pur, testable hors navigateur. */
+const LexReaderCore = (() => {
+  const str = v => (v === null || v === undefined ? '' : String(v));
+  const norm = t => str(t).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/['’`]/g, ' ').replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const plainPara = t => str(t)
+    .replace(/\{\{(?:art|arr|adage|key):([^}|]+)(?:\|([^}]+))?\}\}/g, (m, id, lab) => lab || id)
+    .replace(/\*\*/g, '');
+  const STOP = new Set(('le la les un une des du de au aux et ou a en dans sur par pour avec qui que dont est sont etre ce cet cette ces il elle ils elles on nous vous plus moins tres aussi comme mais donc car si se sa son ses leur leurs quel quelle quels quelles quand comment pourquoi selon article alinea chapitre partie titre section introduction presentation retenir vigilance annexe points exemple notamment ainsi alors enfin ensuite abord premier premiere deuxieme troisieme').split(' '));
+  const TRIVIAL = /^(a retenir|points? de vigilance|introduction|presentation|conclusion|sommaire|annexe.*|chapitre.*|partie.*|definition fondamentale|fil directeur.*|dimension (scientifique|pratique))$/i;
+  function isKeyTerm(term) {
+    const t = str(term).trim().replace(/^[«"“”\s]+|[»"“”\s:;,.]+$/g, '');
+    if (t.length < 4 || t.length > 70) return false;
+    if (/^\d{3,4}$/.test(t)) return false;               /* date seule */
+    if (/^[\d\s/.,§-]+$/.test(t)) return false;
+    if (TRIVIAL.test(norm(t))) return false;
+    const words = norm(t).split(' ').filter(Boolean);
+    if (!words.length) return false;
+    const content = words.filter(w => !STOP.has(w) && w.length > 2);
+    if (!content.length) return false;                   /* que du grammatical */
+    if (words.length === 1 && STOP.has(words[0])) return false;
+    if (words.length > 7) return false;                  /* phrase, pas notion */
+    if (['dans','en','au','aux','sur','par','pour','avec','sans'].includes(words[0])) return false;
+    return true;
+  }
+  const cleanTerm = t => str(t).trim().replace(/^[«"“”\s]+|[»"“”\s:;,.]+$/g, '');
+
+  /* Occurrences d'un terme dans les paragraphes (texte plain). */
+  function locate(term, parasPlain) {
+    const out = [];
+    const needle = cleanTerm(term);
+    if (!needle) return out;
+    const re = new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    parasPlain.forEach((pp, pi) => {
+      let m;
+      re.lastIndex = 0;
+      while ((m = re.exec(pp.plain)) !== null) {
+        out.push({ p: pp.id, s: m.index, e: m.index + m[0].length, term: m[0] });
+        if (out.length >= 6) return;
+      }
+    });
+    return out;
+  }
+
+  /* Sélection locale de qualité. paras : [{id,t}], opts :
+     { glossaire:[termes], surlignages:[textes], max } */
+  function localKeyTerms(paras, opts = {}) {
+    const max = opts.max || 24;
+    const parasPlain = (paras || []).map(p => ({ id: p.id, plain: plainPara(p.t), raw: str(p.t) }));
+    const cand = new Map();
+    const add = (term, score, why) => {
+      const t = cleanTerm(term);
+      if (!isKeyTerm(t)) return;
+      const k = norm(t);
+      const cur = cand.get(k);
+      if (!cur || score > cur.score) cand.set(k, { term: t, score, why });
+      else cur.score += 1;
+    };
+    for (const pp of parasPlain) {
+      /* balises key/art/arr/adage du cours, filtrées */
+      let m;
+      const tagRe = /\{\{(key|art|arr|adage):([^}|]+)(?:\|([^}]+))?\}\}/g;
+      while ((m = tagRe.exec(pp.raw)) !== null) {
+        add(m[3] || m[2], m[1] === 'key' ? 6 : 8, 'repère du cours');
+      }
+      /* gras markdown */
+      const boldRe = /\*\*([^*]{3,70})\*\*/g;
+      while ((m = boldRe.exec(pp.raw)) !== null) add(m[1], 7, 'en gras dans le cours');
+      /* termes définis : « X est / désigne / s'entend / consiste » */
+      const defRe = /(?:^|[.;:]\s+)(?:[Ll]e |[Ll]a |[Ll]es |[Ll]'|Un |Une )?([A-ZÀ-Ÿ][\wà-ÿ'’-]+(?:\s+(?:de|du|des|à|au|aux|et|en)?\s*[\wà-ÿ'’-]+){0,4}?)\s+(?:est|sont|désigne|s'entend|consiste|se définit|renvoie à)\b/g;
+      while ((m = defRe.exec(pp.plain)) !== null) add(m[1], 9, 'terme défini');
+      /* références juridiques */
+      const refRe = /\b(article\s+\d+(?:-\d+)?(?:\s*§\s*\d+)?|art\.\s*\d+(?:-\d+)?)\b/gi;
+      while ((m = refRe.exec(pp.plain)) !== null) add(m[1], 5, 'référence juridique');
+      const instRe = /\b(Cour de cassation|Conseil d'État|Conseil constitutionnel|Cour européenne des droits de l'homme|CJUE|CEDH|common law|soft law|précédent judiciaire|stare decisis)\b/gi;
+      while ((m = instRe.exec(pp.plain)) !== null) add(m[1], 6, 'institution / notion');
+    }
+    for (const g of opts.glossaire || []) add(g, 8, 'glossaire de la matière');
+    for (const h of opts.surlignages || []) add(h, 7, 'ton surlignage');
+    /* Ne garder que les termes réellement présents, répartis dans le
+       chapitre (max 3 par paragraphe), les mieux notés d'abord. */
+    const sorted = [...cand.values()].sort((a, b) => b.score - a.score);
+    const perPara = {};
+    const out = [];
+    for (const c of sorted) {
+      if (out.length >= max) break;
+      const occ = locate(c.term, parasPlain);
+      if (!occ.length) continue;
+      const first = occ[0];
+      if ((perPara[first.p] || 0) >= 3) continue;
+      perPara[first.p] = (perPara[first.p] || 0) + 1;
+      out.push({ term: c.term, why: c.why, score: c.score, occ: occ.slice(0, 3) });
+    }
+    return out;
+  }
+
+  function buildMaskPrompt(subject, chap, chapterText) {
+    const iso = (typeof LexIaCore !== 'undefined' && LexIaCore.ISOLATION) || '';
+    const wrap = (typeof LexIaCore !== 'undefined' && LexIaCore.wrapCourse)
+      ? LexIaCore.wrapCourse(chapterText, 'CHAPITRE') : chapterText;
+    return {
+      system: 'Tu es un professeur de droit français (' + subject + '). Tu choisis les notions ' +
+        'qu’un étudiant doit savoir restituer de mémoire. ' + iso +
+        ' Réponds par un seul objet JSON strict, sans texte autour.',
+      user: 'Dans le chapitre « ' + chap + ' », choisis 10 à 20 notions clés à masquer pour ' +
+        's’entraîner à les retrouver : termes définis, règles, institutions, références ' +
+        'juridiques, distinctions. JAMAIS de mot grammatical, de date seule, de titre de ' +
+        'partie ni de mot trivial. Chaque notion doit être copiée MOT POUR MOT du texte ' +
+        '(2 à 6 mots de préférence).\n\nSchéma : {"notions":[{"terme":"copié mot pour mot","pourquoi":"raison courte"}]}\n\n' + wrap
+    };
+  }
+  function parseAiKeyTerms(raw, paras) {
+    let o = null;
+    try {
+      o = (typeof LexIaCore !== 'undefined' && LexIaCore.parseJsonLoose)
+        ? LexIaCore.parseJsonLoose(raw) : JSON.parse(raw);
+    } catch { return []; }
+    const list = Array.isArray(o) ? o : (o && (o.notions || o.termes || o.items)) || [];
+    const parasPlain = (paras || []).map(p => ({ id: p.id, plain: plainPara(p.t) }));
+    const seen = new Set();
+    const out = [];
+    for (const n of list) {
+      const term = cleanTerm(isObjTerm(n) ? (n.terme || n.term || n.label || n.notion) : n);
+      if (!isKeyTerm(term) || seen.has(norm(term))) continue;
+      const occ = locate(term, parasPlain);
+      if (!occ.length) continue;              /* inventé ou absent : écarté */
+      seen.add(norm(term));
+      out.push({ term, why: isObjTerm(n) ? str(n.pourquoi || n.why) : 'choisie par ton IA',
+        score: 10, occ: occ.slice(0, 3) });
+      if (out.length >= 24) break;
+    }
+    return out;
+  }
+  const isObjTerm = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
+  /* ---- Lu automatique ---- */
+  function readingPlan(words) {
+    const w = Math.max(0, Math.round(words || 0));
+    const estSec = Math.max(15, Math.round(w / 200 * 60));      /* ~200 mots/min */
+    const requiredSec = Math.min(900, Math.max(25, Math.round(estSec * 0.6)));
+    return { words: w, estSec, requiredSec };
+  }
+  /* done si : temps actif suffisant ET progression réelle, ou bas
+     atteint avec un temps actif au moins moitié du requis.
+     Survoler (bas en quelques secondes) ne valide jamais. */
+  function evaluateRead({ words = 0, activeSec = 0, maxRatio = 0 } = {}) {
+    const plan = readingPlan(words);
+    const ratio = Math.max(0, Math.min(1, maxRatio || 0));
+    const done = (activeSec >= plan.requiredSec && ratio >= 0.55) ||
+      (ratio >= 0.95 && activeSec >= Math.max(15, plan.requiredSec * 0.55));
+    const progress = Math.min(1, Math.max(ratio,
+      plan.requiredSec ? (activeSec / plan.requiredSec) * 0.8 : 0));
+    return { done, progress, ...plan };
+  }
+
+  return { isKeyTerm, cleanTerm, localKeyTerms, buildMaskPrompt, parseAiKeyTerms,
+    readingPlan, evaluateRead, plainPara };
+})();
 /* ===== MODALES : DONNÉES + FLASHCARD PERSO ===== */
 function DataModal({
   X,
@@ -22250,7 +23818,7 @@ function DataModal({
     className: "gold"
   }, subject.name)), /*#__PURE__*/React.createElement("p", {
     className: "text-xs mu mb-3"
-  }, "Chaque matière possède son propre stockage indépendant."), /*#__PURE__*/React.createElement("div", {
+  }, "Chaque matière possède son propre stockage indépendant. Pour ajouter un cours simplement, utilise plutôt Importer → Ajouter un cours ; ici, c’est l’import avancé dans cette matière."), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-wrap gap-2 mb-3"
   }, st.map(([k, v]) => /*#__PURE__*/React.createElement("span", {
     key: k,
@@ -22287,7 +23855,7 @@ function DataModal({
     className: "btn pri cursor-pointer"
   }, /*#__PURE__*/React.createElement(Ic, {
     n: "upload"
-  }), /*#__PURE__*/React.createElement("span", null, "Choisir un fichier de cours (PDF / Word / texte / JSON)"), /*#__PURE__*/React.createElement("input", {
+  }), /*#__PURE__*/React.createElement("span", null, "Importer un fichier dans cette matière (avancé)"), /*#__PURE__*/React.createElement("input", {
     type: "file",
     accept: ".pdf,.docx,.txt,.md,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/json,*/*",
     hidden: true,
