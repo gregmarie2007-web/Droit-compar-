@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>LexOS Studio — Version testeurs 16/12/2026 v7</title>
-<!-- LexOS Studio v15.7 · testeurs 16/12/2026 — VERSION TESTEURS (base v15, 2 matières vides, génération chapitre par chapitre, modèles Gemini à jour) — fichier autonome. Bibliothèques embarquées et licences :
+<title>LexOS Studio — Version testeurs 16/12/2026 v8</title>
+<!-- LexOS Studio v15.8 · testeurs 16/12/2026 — VERSION TESTEURS (base v15, 2 matières vides, génération chapitre par chapitre, modèles Gemini à jour) — fichier autonome. Bibliothèques embarquées et licences :
   React + ReactDOM 18.3.1 — MIT (notices dans les bundles).
   pdf.js + worker 3.11.174, Mozilla — Apache-2.0 (notices dans les bundles).
   Mammoth (version exacte inconnue dans le bundle) — BSD-2-Clause :
@@ -1541,7 +1541,7 @@ const WORKSPACE_KEY = 'lexos_workspace_v4';
 const AI_KEY = 'lexos_ai_cfg';
 const DEMO_DISMISSED_KEY = 'lexos_ai_onboarding_dismissed';
 const BANNER_DISMISSED_KEY = 'lexos_hub_banner_dismissed';
-const APP_VERSION = '15.7 · testeurs 16/12/2026';
+const APP_VERSION = '15.8 · testeurs 16/12/2026';
 
 /* ===== T0.2 — ACCÈS SÛR AU STOCKAGE DU NAVIGATEUR (safeStorage) =====
    Tout accès à localStorage / sessionStorage passe par ici : try/catch systématique, repli sur une Map
@@ -2139,7 +2139,7 @@ const LexFiles = (() => {
 })();
 
 /* ===== T1.1 — VERSION DE SCHÉMA, MIGRATION, INSTANTANÉS, SAUVEGARDES FORMAT 3 ===== */
-const SCHEMA_VERSION = 7; /* v7 : journal d'activités `ev` (additif) */
+const SCHEMA_VERSION = 8; /* v8 : ids paragraphes/chapitres uniques après fusion — aligné sur la version personnelle v15.7/v15.8 (mêmes champs, ids scopés par chapitre) pour que les deux variantes partagent la même origine sans se bloquer ; instantané avant migration depuis < 8 */
 /* ===== v12 — GARDE SCHÉMA FUTUR, VALIDATION D'ENTRÉE, JSON BORNÉ (D02/D10) =====
    Une seule garde, appelée à TOUTES les entrées : hydratation, restauration
    d'instantané, import matière, import espace, rechargement multi-onglets.
@@ -20183,6 +20183,7 @@ const lexBoutonGenerer = (X, kind, label) => {
   const etat = lexEtatIa(X);
   return React.createElement('button', {
     type: 'button', className: 'btn' + (etat.connectee ? ' pri' : ''),
+    style: { maxWidth: '100%', whiteSpace: 'normal', textAlign: 'center' },
     onClick: () => etat.connectee
       ? (X.enhanceCurrentWithAi && X.enhanceCurrentWithAi(kind))
       : (X.openAi && X.openAi())
