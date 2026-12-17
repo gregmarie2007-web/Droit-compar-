@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>LexOS Studio — Version testeurs 17/12/2026 v13</title>
-<!-- LexOS Studio v15.13 · testeurs 17/12/2026 — VERSION TESTEURS (base v15, 2 matières vides, génération chapitre par chapitre, modèles Gemini à jour) — fichier autonome. Bibliothèques embarquées et licences :
+<title>LexOS Studio — Version testeurs 18/12/2026 v14</title>
+<!-- LexOS Studio v15.14 · testeurs 18/12/2026 — VERSION TESTEURS (base v15, 2 matières vides, génération chapitre par chapitre, modèles Gemini à jour) — fichier autonome. Bibliothèques embarquées et licences :
   React + ReactDOM 18.3.1 — MIT (notices dans les bundles).
   pdf.js + worker 3.11.174, Mozilla — Apache-2.0 (notices dans les bundles).
   Mammoth (version exacte inconnue dans le bundle) — BSD-2-Clause :
@@ -1389,19 +1389,9 @@ body:has(.lex-gen-pastille):has(.lex-save-alerte) .lex-toasts {
 body:has(.lex-save-alerte):not(:has(.lex-gen-pastille)):not(:has(.lex-gen-panneau)) .lex-toasts {
   bottom: calc(var(--lex-nav-reserve, 84px) + 8px + 224px) !important;
 }
-/* Panneau de génération ouvert : alerte et notification en haut,
-   jamais sur le panneau ni sur ses boutons. */
-body:has(.lex-gen-panneau) .lex-save-alerte {
-  bottom: auto;
-  top: calc(env(safe-area-inset-top, 0px) + 12px);
-}
-body:has(.lex-gen-panneau) .lex-toasts {
-  bottom: auto !important;
-  top: calc(env(safe-area-inset-top, 0px) + 12px);
-}
-body:has(.lex-gen-panneau):has(.lex-save-alerte) .lex-toasts {
-  top: calc(env(safe-area-inset-top, 0px) + 12px + 224px);
-}
+/* v15.14 : panneau ouvert, alerte et notification restent en
+   colonne BASSE au-dessus de la pilule/panneau — jamais en haut
+   sur le titre (terrain 17/12 19h16). Règles dans lex-v1514.css. */
 @media print { .lex-save-alerte { display: none !important; } }
 
 /* ===== v15.11 finalisation 17/12 — terrain + décisions François =====
@@ -1698,6 +1688,146 @@ body:has(.lex-gen-pile):has(.lex-save-alerte):not(:has(.lex-gen-panneau)) .lex-t
 }
 @media print {
   body { padding-left: 0 !important; }
+}
+</style><style id="lex-v1514">/* LexOS Studio v15.14 testeurs (18/12/2026) — bas d'écran synthétique.
+   Demande François 17/12 19h14 : UNE pilule, moitié de largeur quand
+   il y a des boutons dessous, deux progressions en lignes compactes,
+   détail au tap, panneau unique compact, notification jamais sur un
+   titre ni un bouton (colonne basse, au-dessus de la pilule). */
+
+/* Pilule synthétique : moitié d'écran, alignée à droite, les
+   contrôles d'annotation à gauche restent accessibles. */
+.lex-gen-pile {
+  left: auto !important; right: 8px !important;
+  width: min(46vw, 300px) !important;
+  max-width: min(46vw, 300px) !important;
+  margin: 0 !important;
+}
+.lex-gen-pile[data-ouvert="1"] {
+  width: min(92vw, 520px) !important;
+  max-width: min(92vw, 520px) !important;
+}
+.lex-gen-synthese {
+  width: 100%; min-height: 52px; text-align: left;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: .5rem .65rem; border-radius: 14px;
+  pointer-events: auto; cursor: pointer;
+}
+.lex-gen-synthese-ligne {
+  display: flex; align-items: center; gap: .45rem;
+  font-size: .82rem; line-height: 1.25; min-width: 0;
+}
+.lex-gen-synthese-ligne .nom {
+  flex: 1 1 auto; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; font-weight: 600;
+}
+.lex-gen-synthese-ligne .chiffres { flex: none; font-variant-numeric: tabular-nums; }
+.lex-gen-mini-barre {
+  flex: 0 0 44px; height: 5px; border-radius: 99px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  overflow: hidden;
+}
+.lex-gen-mini-barre i { display: block; height: 100%; border-radius: 99px;
+  background: var(--gold, #b8860b); transition: width .4s ease; }
+.lex-gen-synthese-mention { font-size: .78rem; opacity: .85; }
+
+/* Panneau unique compact : une ligne par génération + actions. */
+.lex-gen-panneau-unique {
+  width: 100%; max-height: min(62dvh, 520px); overflow-y: auto;
+  overscroll-behavior: contain; pointer-events: auto;
+  padding: .7rem .8rem; border-radius: 16px;
+}
+.lex-gen-panneau-unique .lex-gen-tete {
+  display: flex; align-items: center; gap: .5rem;
+}
+.lex-gen-panneau-unique .lex-gen-tete strong { flex: 1 1 auto; min-width: 0; }
+.lex-gen-ligne {
+  border-top: 1px solid var(--bd); padding: .55rem 0;
+}
+.lex-gen-ligne:first-of-type { border-top: 0; }
+.lex-gen-ligne-tete {
+  display: flex; align-items: center; gap: .45rem; min-width: 0;
+}
+.lex-gen-ligne-tete .nom { flex: 1 1 auto; min-width: 0;
+  overflow-wrap: anywhere; font-weight: 600; }
+.lex-gen-ligne .lex-gen-label { margin: .3rem 0; font-size: .88rem;
+  line-height: 1.4; overflow-wrap: anywhere; }
+.lex-gen-ligne .lex-gen-actions {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.lex-gen-ligne .lex-gen-actions .btn { min-height: 44px; }
+
+/* Réserve basse mesurée sur la pilule synthétique (pas 2-3 pilules). */
+:root { --lex-gen-reserve: 0px; }
+body:has(.lex-gen-pile[data-ouvert="0"]) { --lex-gen-reserve: 76px; }
+body:has(.lex-gen-pile[data-ouvert="1"]) { --lex-gen-reserve: 240px; }
+
+/* Notifications : toujours en colonne basse, au-dessus de la pilule,
+   jamais en haut sur le titre, jamais pleine largeur sur un bouton. */
+.lex-toasts {
+  top: auto !important;
+  bottom: calc(var(--lex-nav-reserve, 84px) + var(--lex-gen-reserve, 0px) + 10px) !important;
+  left: auto !important; right: 8px !important;
+  width: min(46vw, 320px) !important; max-width: min(46vw, 320px) !important;
+  pointer-events: none;
+}
+.lex-toasts > * { pointer-events: auto; }
+@media (min-width: 1024px) {
+  .lex-gen-pile { right: 20px !important; width: min(340px, calc(100vw - 256px)) !important;
+    max-width: min(340px, calc(100vw - 256px)) !important; }
+  .lex-gen-pile[data-ouvert="1"] { width: min(480px, calc(100vw - 256px)) !important;
+    max-width: min(480px, calc(100vw - 256px)) !important; }
+  .lex-toasts { right: 20px !important; width: min(340px, 40vw) !important;
+    max-width: min(340px, 40vw) !important; }
+}
+
+/* Repli copie manuelle */
+.lex-copie-repli-fond {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(0,0,0,.45); display: flex;
+  align-items: flex-end; justify-content: center;
+  padding: 12px; box-sizing: border-box;
+}
+.lex-copie-repli {
+  width: min(560px, 100%); max-height: calc(100dvh - 24px);
+  overflow-y: auto; padding: 1rem; border-radius: 16px;
+}
+.lex-copie-repli-texte {
+  width: 100%; box-sizing: border-box; font: inherit;
+  font-size: .85rem; line-height: 1.45; border-radius: 10px;
+  padding: .6rem; margin: .6rem 0;
+}
+.lex-copie-repli-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lex-copie-repli-actions .btn { min-height: 48px; }
+
+/* Libellés de navigation lisibles (>= 11 px), jamais tronqués :
+   deux lignes acceptées plutôt que 9,6 px elliptique. */
+.lex13-navbtn .lab {
+  font-size: .69rem !important; line-height: 1.15;
+  white-space: normal !important; overflow: visible !important;
+  text-overflow: clip !important; text-align: center;
+}
+@media (max-width: 430px) {
+  .lex13-navbtn .lab { font-size: .69rem !important; }
+}
+/* Petites cibles résiduelles relevées. */
+.lex-pal-kinds .lex-chip { min-height: 44px; }
+sup.dalloz-pin { min-width: 24px; min-height: 24px; }
+.lex-chip { min-height: 44px; }
+
+/* Confrontation flashcards : écrit vs attendu, sans note automatique. */
+.lex-confrontation {
+  border: 1px solid var(--bd); border-radius: 12px;
+  padding: .65rem .8rem; margin: .6rem 0; line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.lex-confrontation .manquants { color: var(--mu); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lex-gen-mini-barre i { transition: none; }
+}
+@media print {
+  .lex-gen-pile, .lex-toasts, .lex-copie-repli-fond { display: none !important; }
 }
 </style>
 </head>
@@ -2016,7 +2146,7 @@ const WORKSPACE_KEY = 'lexos_workspace_v4';
 const AI_KEY = 'lexos_ai_cfg';
 const DEMO_DISMISSED_KEY = 'lexos_ai_onboarding_dismissed';
 const BANNER_DISMISSED_KEY = 'lexos_hub_banner_dismissed';
-const APP_VERSION = '15.13 · testeurs 17/12/2026';
+const APP_VERSION = '15.14 · testeurs 18/12/2026';
 
 /* ===== T0.2 — ACCÈS SÛR AU STOCKAGE DU NAVIGATEUR (safeStorage) =====
    Tout accès à localStorage / sessionStorage passe par ici : try/catch systématique, repli sur une Map
@@ -2283,16 +2413,46 @@ const LexJournal = (() => {
     } catch { entrees = []; }
     return entrees;
   };
-  const persister = () => {
+  /* v15.14 : persistance durable — écriture synchrone bornée pour
+     les problèmes (attention/erreur : ce sont eux qu'on perdait à la
+     fermeture rapide), débounce court pour l'info, flush explicite
+     sur pagehide/visibilitychange. Fusion multi-onglets par
+     horodatage+message avant écriture (dernier écrivain ne gagne
+     plus tout). */
+  const persisterMaintenant = () => {
+    if (ecritureTimer) { clearTimeout(ecritureTimer); ecritureTimer = null; }
+    try {
+      let fusion = entrees || [];
+      try {
+        const autre = JSON.parse(safeStorage.get(KEY) || '[]');
+        if (Array.isArray(autre) && autre.length) {
+          const cles = new Set(fusion.map(e => e.t + '|' + e.message));
+          const extra = autre.filter(e => e && e.t &&
+            !cles.has(e.t + '|' + e.message));
+          if (extra.length) {
+            fusion = [...extra, ...fusion]
+              .sort((a, b) => String(a.t).localeCompare(String(b.t)));
+            try { entrees = LexV1511Core.bornerJournal(fusion); }
+            catch { entrees = fusion.slice(-400); }
+            fusion = entrees;
+          }
+        }
+      } catch {}
+      safeStorage.set(KEY, JSON.stringify(fusion));
+    } catch {}
+  };
+  const persister = (urgent) => {
+    if (urgent) { persisterMaintenant(); return; }
     if (ecritureTimer) return;
-    ecritureTimer = setTimeout(() => {
-      ecritureTimer = null;
-      try { safeStorage.set(KEY, JSON.stringify(entrees || [])); }
-      catch {}
-    }, 400);
+    ecritureTimer = setTimeout(persisterMaintenant, 400);
   };
   const expurger = (texte, max) => {
-    try { return LexV1511Core.expurgerJournal(texte, max || 420); }
+    try {
+      if (typeof LexV1514Core !== 'undefined') {
+        return LexV1514Core.expurgerTexte(texte, max || 420);
+      }
+      return LexV1511Core.expurgerJournal(texte, max || 420);
+    }
     catch {
       /* Noyau v15.11 pas encore initialisé au premier chargement :
          expurgation minimale inline, même filet clés. */
@@ -2318,7 +2478,13 @@ const LexJournal = (() => {
       const derniere = liste[liste.length - 1];
       if (derniere && derniere.message === propre &&
           derniere.categorie === categorie &&
-          Date.now() - Date.parse(derniere.t) < 2000) return;
+          Date.now() - Date.parse(derniere.t) < 2000) {
+        /* v15.14 : anti-rafale COMPTÉ (×N), jamais muet. */
+        derniere.repetitions = (derniere.repetitions || 1) + 1;
+        derniere.t = new Date().toISOString();
+        persister(niveau === 'attention' || niveau === 'erreur');
+        return;
+      }
       const entree = { t: new Date().toISOString(),
         niveau: niveau || 'info',
         categorie: String(categorie || 'app').slice(0, 32),
@@ -2335,7 +2501,7 @@ const LexJournal = (() => {
       liste.push(entree);
       try { entrees = LexV1511Core.bornerJournal(liste); }
       catch { entrees = liste.slice(-400); }
-      persister();
+      persister(niveau === 'attention' || niveau === 'erreur');
     } catch {}
   };
   /* Contexte d'écran courant (vue + matière), posé par l'App à
@@ -2416,7 +2582,18 @@ const LexJournal = (() => {
   log('info', 'app', 'Application chargée — version ' + APP_VERSION +
     ', variante testeurs, session ' + sessionId + '. ' +
     environnement() + '.');
-  return { log, lire, effacer, texte, contexte, KEY, sessionId };
+  try {
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pagehide', persisterMaintenant);
+      if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') persisterMaintenant();
+        });
+      }
+    }
+  } catch {}
+  return { log, lire, effacer, texte, contexte, KEY, sessionId,
+    flush: persisterMaintenant };
 })();
 
 /* ===== STOCKAGE HAUTE CAPACITÉ VIA INDEXEDDB (LexDB) ===== */
@@ -2544,9 +2721,11 @@ const LexDB = (() => {
               return;
             }
             const rev = Math.max(currentRev, opts.baseRev || 0) + 1;
-            const stamped = { ...wsObj, __rev: { n: rev, tab: opts.tabId || null, at: Date.now() } };
+            const stamped = { ...wsObj, __variante: 'testeurs', __version: APP_VERSION, __rev: { n: rev, tab: opts.tabId || null, at: Date.now() } };
             try {
               store.put(stamped, WORKSPACE_KEY);
+              /* v15.14 : révision aussi en clé séparée légère. */
+              try { store.put(stamped.__rev, WORKSPACE_KEY + '__rev'); } catch {}
               result = { ok: true, rev, stamped };
             } catch (ePut) {
               /* v15.11 : put() peut jeter en synchrone (valeur non
@@ -2792,26 +2971,43 @@ const LexFiles = (() => {
        en silence lors d'un ajout de cours. */
     putAvecArchive: async (id, file) => {
       const prev = await getRec(id);
-      const archives = [...((prev && prev.archives) || [])];
+      let archives = [...((prev && prev.archives) || [])];
       if (prev && prev.blob) {
         archives.push({ name: prev.name || '', type: prev.type || '',
-          blob: prev.blob, archiveLe: Date.now() });
+          blob: prev.blob, archiveLe: Date.now(),
+          empreinte: prev.empreinte || '' });
       }
-      return run('readwrite', st => st.put({
-        name: file.name, type: file.type, blob: file,
+      /* v15.14 : plafond d'archives (3 plus récentes), jamais une
+         croissance sans borne ni gestion. */
+      if (typeof LexV1514Core !== 'undefined') {
+        archives = LexV1514Core.archivesBornees(archives, 3).gardees;
+      } else archives = archives.slice(-3);
+      let empreinte = '';
+      try {
+        if (typeof LexV1514Core !== 'undefined') {
+          empreinte = await LexV1514Core.empreinteFichier(file);
+        }
+      } catch {}
+      const okPut = await run('readwrite', st => st.put({
+        name: file.name, type: file.type, blob: file, empreinte,
         ...(archives.length ? { archives } : {})
       }, id));
+      return okPut ? { ok: true, empreinte,
+        archives: archives.length } : okPut;
     },
     /* Remplacement par un texte collé : l'ancien PDF est archivé,
        plus affiché comme document courant. */
     archiverActuel: async id => {
       const prev = await getRec(id);
       if (!prev || !prev.blob) return true;
-      const archives = [...(prev.archives || []),
+      let archives = [...(prev.archives || []),
         { name: prev.name || '', type: prev.type || '', blob: prev.blob,
-          archiveLe: Date.now() }];
+          archiveLe: Date.now(), empreinte: prev.empreinte || '' }];
+      archives = typeof LexV1514Core !== 'undefined'
+        ? LexV1514Core.archivesBornees(archives, 3).gardees
+        : archives.slice(-3);
       return run('readwrite', st => st.put({
-        name: '', type: '', blob: null, archives }, id));
+        name: '', type: '', blob: null, empreinte: '', archives }, id));
     },
     putRec: (id, rec) => run('readwrite', st => st.put(rec, id)),
     del: id => run('readwrite', st => st.delete(id)),
@@ -3520,7 +3716,18 @@ async function buildFullExport(ws) {
         ...(scan.omitted ? ['pages du Scanner illisibles au moment de l’export'] : []),
         ...(snaps.omitted ? ['instantanés illisibles au moment de l’export'] : []),
         'clés API (volontairement jamais exportées)',
-        'pack OCR (moteur retéléchargeable, vérifié par empreinte)'
+        'pack OCR (moteur retéléchargeable, vérifié par empreinte)',
+        /* v15.14 : toute clé locale non exportée est NOMMÉE. */
+        ...(() => { const collectes = lexCollectLocalExtras(null);
+          return safeStorage.keys().filter(k => k && k.startsWith('lexos_') &&
+          !(k in collectes) &&
+          !LEX_EXPORT_KEY_EXCLUDE.has(k) &&
+          !(typeof LexV159Core !== 'undefined' &&
+            LexV159Core.extraKeyAutorisee(k)))
+          .map(k => 'clé locale non exportée : ' + k +
+            (typeof LexV1514Core !== 'undefined' &&
+             LexV1514Core.classerCle(k)
+              ? ' (' + LexV1514Core.classerCle(k) + ')' : ' (non classée)')); })()
       ]
     },
     _lexos: {
@@ -3600,6 +3807,17 @@ function parseWorkspaceBackup(text) {
   const rest = {};
   for (const k of ['schemaVersion', '__rev', 'theme', 'activeSubjectId', 'lastSubjectId', 'subjects', 'states']) {
     if (obj[k] !== undefined) rest[k] = obj[k];
+  }
+  /* v15.14 (audit P1-13) : état entier manquant ou collection
+     illisible = refus expliqué, jamais perte silencieuse ni
+     plantage différé. */
+  if (typeof LexV1514Core !== 'undefined') {
+    const controle = LexV1514Core.validerEtatsSauvegarde(obj);
+    if (!controle.ok) {
+      return { ok: false, error: 'Sauvegarde refusée : ' +
+        controle.erreurs.join(' ; ') +
+        '. Aucune donnée n’a été modifiée. Pourquoi refuser : restaurer quand même perdrait ces éléments en silence.' };
+    }
   }
   const missing = obj.subjects.filter(x => !obj.states[x.id]).length;
   const report = {};
@@ -4002,9 +4220,13 @@ const Ic = ({
 }, /*#__PURE__*/React.createElement("path", {
   d: P[n]
 }));
-/* v12 (C §5 / D18) — jour calendaire Europe/Paris, pas UTC : réviser à
-   00 h 30 à Paris compte pour le nouveau jour, pas pour la veille UTC. */
-const _parisFmt = (() => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch { return null; } })();
+/* v12 (C §5 / D18) — jour calendaire local, pas UTC.
+   v15.14 : fuseau de l'appareil (repli Europe/Paris), plus Paris
+   en dur pour un testeur hors métropole. Noms historiques gardés. */
+const lexFuseauAppareil = (() => { try {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone ||
+    'Europe/Paris'; } catch { return 'Europe/Paris'; } })();
+const _parisFmt = (() => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: lexFuseauAppareil, year: 'numeric', month: '2-digit', day: '2-digit' }); } catch { return null; } })();
 function parisDayKey(ts) {
   const t = Number.isFinite(ts) ? ts : Date.now();
   if (_parisFmt) { try { return _parisFmt.format(new Date(t)); } catch {} }
@@ -4092,10 +4314,13 @@ const plainOf = t => parse(t).plain;
 const lexDeplier = t => String(t || '')
   .replace(/œ/g, 'oe').replace(/Œ/g, 'OE')
   .replace(/æ/g, 'ae').replace(/Æ/g, 'AE');
+/* v15.14 (audit P0) : le tiret d'une référence SÉPARE les nombres,
+   il ne les fusionne plus — « L. 121-1 » ≠ « L. 12-11 » ≠ « L. 1-211 »
+   (avant : les trois donnaient l1211). Idem dates et intervalles. */
 const lexRefCompacte = t => String(t || '')
   .replace(/§\s*(\d)/g, '§$1')
   .replace(/\b([a-z]+)\.\s*(\d)/gi, '$1$2')
-  .replace(/(\d)\s*-\s*(\d)/g, '$1$2');
+  .replace(/(\d)\s*-\s*(\d)/g, '$1-$2');
 const normalizeSearchText = t => lexRefCompacte(lexDeplier(t))
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9§\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -4398,17 +4623,33 @@ function reanchorAnchors(anchors, oldParas, newParas, paraMap) {
    l'ancien document sont archivées sous src-archive:<ancien>:<page>
    (conservées, jamais affichées sur le mauvais PDF) et l'utilisateur
    est prévenu. Même fichier (même nom) : rien ne change. */
-function lexArchiverAncresSource(anchors, ancienNom, nouveauNom) {
+function lexArchiverAncresSource(anchors, ancienNom, nouveauNom,
+    ancienneEmpreinte, nouvelleEmpreinte) {
   const src = anchors || {};
   const compte = keyed => Object.keys(keyed || {})
     .filter(k => k.startsWith('src:')).length;
   const n = compte(src.hl) + compte(src.annotations);
-  if (!n || !ancienNom || ancienNom === nouveauNom) {
+  /* v15.14 (audit P0) : l'identité du document est son CONTENU
+     (empreinte), pas son nom — un PDF modifié réimporté sous le
+     même nom archive les anciennes ancres au lieu de les afficher
+     sur les mauvaises pages. Même empreinte = même document, même
+     si le nom change. Sans empreinte (anciennes données), repli
+     sur le nom, comportement historique. */
+  const memeContenu = ancienneEmpreinte && nouvelleEmpreinte
+    ? ancienneEmpreinte === nouvelleEmpreinte : null;
+  if (!n) return { ...src, archivees: 0 };
+  if (memeContenu === true) return { ...src, archivees: 0 };
+  if (memeContenu === null && (!ancienNom || ancienNom === nouveauNom)) {
     return { ...src, archivees: 0 };
   }
-  const slug = String(ancienNom).normalize('NFD')
+  const baseSlug = String(ancienNom || 'ancien-document').normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-')
-    .slice(0, 40) || 'ancien-document';
+    .slice(0, 32) || 'ancien-document';
+  const slug = baseSlug + '-' +
+    (typeof LexV1514Core !== 'undefined'
+      ? LexV1514Core.empreinte(String(ancienneEmpreinte || ancienNom || ''))
+          .replace(/[^a-z0-9]/gi, '').slice(0, 10)
+      : 'archive');
   const renommer = keyed => {
     const out = {};
     for (const [k, v] of Object.entries(keyed || {})) {
@@ -4568,6 +4809,11 @@ const buildQrsDeck = (cards, mode = 'all', limit = 'Tout', now = Date.now(), opt
   } else {
     a = all.filter(c => mode === 'all' || mode === 'new' && !c.reps || mode === 'failed' && lastQ(c) <= 2 || mode === 'weak' && ((c.lapses || 0) >= 2 || c.ef != null && c.ef < 2.1 || (c.dif || 0) >= .5 || c.box != null && c.box <= 2) || mode === 'hard' && hard(c));
     if (mode === 'hard') a = [...a].sort((x, y) => (y.dif || 0) - (x.dif || 0));
+  }
+  /* v15.14 : mélange inter-chapitres (tourniquet), jamais de bloc
+     d'un seul chapitre quand plusieurs sont présents. */
+  if (typeof LexV1514Core !== 'undefined' && a.length > 2) {
+    a = LexV1514Core.melangerInterChapitres(a, c => c.ch || '');
   }
   return limit === 'Tout' ? a : a.slice(0, Number(limit) || a.length);
 };
@@ -4893,7 +5139,7 @@ function dueAtParis(now, intDays) {
   /* Décalage Paris→UTC à cette date (heure d'été comprise), via Intl. */
   let offset = 3600e3;
   try {
-    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: lexFuseauAppareil, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const parts = Object.fromEntries(fmt.formatToParts(new Date(targetUtc)).map(p => [p.type, p.value]));
     const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute, +parts.second);
     offset = asUtc - targetUtc;
@@ -6332,18 +6578,27 @@ async function callSingleProviderInner({
       err.code = data.stop_reason === 'max_tokens' ? 'tronque' : 'reponse-vide';
       throw err;
     }
-    return txtA;
+    /* v15.14 : troncature PARTIELLE signalée + usage réel lu. */
+    return { text: txtA,
+      tronquePartiel: data.stop_reason === 'max_tokens',
+      finishReason: data.stop_reason || '',
+      usage: data.usage ? { entree: data.usage.input_tokens || null,
+        sortie: data.usage.output_tokens || null } : null };
   }
   if (provider === 'openai' || provider === 'groq') {
     const endpoint = provider === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
     /* v15.9 : GPT-6.x = max_completion_tokens, pas de temperature
        (jamais envoyée), reasoning_effort low sur 6.2 (none refusé),
        omis sur Terra/Luna. */
-    const raisonnement = /^(o3|o4|gpt-5|gpt-6)/i.test(mdl);
+    /* v15.14 : gpt-oss (Groq) est un modèle de raisonnement : même
+       famille de paramètres (max_completion_tokens + effort bas). */
+    const raisonnement = /^(o3|o4|gpt-5|gpt-6)/i.test(mdl) ||
+      /gpt-oss/i.test(mdl);
     const body = {
       model: mdl,
       ...(raisonnement ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }),
-      ...(provider === 'openai' && /^gpt-6\.2/i.test(mdl)
+      ...(((provider === 'openai' && /^gpt-6\.2/i.test(mdl)) ||
+          /gpt-oss/i.test(mdl))
         ? { reasoning_effort: 'low' } : {}),
       messages: [{
         role: 'system',
@@ -6388,15 +6643,19 @@ async function callSingleProviderInner({
     }
     const txtO = String(data.choices?.[0]?.message?.content || '')
       .replace(/<think>[\s\S]*?<\/think>/gi, ' ').trim();
+    const frO = data.choices?.[0]?.finish_reason || '';
     if (!txtO) {
-      const fr = data.choices?.[0]?.finish_reason || '';
-      const err = new Error(fr === 'length'
+      const err = new Error(frO === 'length'
         ? 'Réponse IA tronquée (limite de longueur) : réessaie, la demande sera réduite.'
-        : 'Réponse IA vide' + (fr ? ' (' + fr + ')' : '') + ' : réessaie dans un instant.');
-      err.code = fr === 'length' ? 'tronque' : 'reponse-vide';
+        : 'Réponse IA vide' + (frO ? ' (' + frO + ')' : '') + ' : réessaie dans un instant.');
+      err.code = frO === 'length' ? 'tronque' : 'reponse-vide';
       throw err;
     }
-    return txtO;
+    return { text: txtO, tronquePartiel: frO === 'length',
+      finishReason: frO,
+      usage: data.usage ? { entree: data.usage.prompt_tokens || null,
+        sortie: data.usage.completion_tokens || null,
+        total: data.usage.total_tokens || null } : null };
   }
   if (provider === 'gemini') {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent`;
@@ -6459,6 +6718,7 @@ async function callSingleProviderInner({
       throw err;
     }
     const txt = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n') || '';
+    const frG = data.candidates?.[0]?.finishReason || '';
     if (!txt.trim()) {
       const fr = data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || '';
       const err = new Error(fr === 'MAX_TOKENS'
@@ -6473,7 +6733,12 @@ async function callSingleProviderInner({
       err.reessai400 = reessai400;
       throw err;
     }
-    return txt;
+    return { text: txt, tronquePartiel: frG === 'MAX_TOKENS',
+      finishReason: frG,
+      usage: data.usageMetadata ? {
+        entree: data.usageMetadata.promptTokenCount || null,
+        sortie: data.usageMetadata.candidatesTokenCount || null,
+        total: data.usageMetadata.totalTokenCount || null } : null };
   }
   throw new Error('Fournisseur IA inconnu');
 }
@@ -6517,7 +6782,8 @@ async function callAiWithFallback({
     : err && [400, 401, 403, 404].includes(err.status) ? 'configuration'
     : err && /délai|timeout/i.test(String(err.message || '')) ? 'delai'
     : err && /failed to fetch|network|load failed/i.test(String(err.message || '')) ? 'reseau'
-    : err && /vide|tronqu/i.test(String((err.code || '') + ' ' + (err.message || ''))) ? 'reponse-vide'
+    : err && err.code === 'tronque' ? 'tronque'
+    : err && /vide/i.test(String((err.code || '') + ' ' + (err.message || ''))) ? 'reponse-vide'
     : 'erreur-app';
   let lastErr = null;
   for (let idx = 0; idx < uniqueCandidates.length; idx++) {
@@ -6536,7 +6802,7 @@ async function callAiWithFallback({
         (idx > 0 ? ', bascule n°' + idx : '') + '.');
     } catch {}
     try {
-      const text = await callSingleProvider({
+      const reponseTransport = await callSingleProvider({
         provider: prov,
         apiKey: aiCfg.keys[prov],
         model: lexModeleTexte(aiCfg.models && aiCfg.models[prov], AI_PROVIDERS[prov].models[0]),
@@ -6547,6 +6813,8 @@ async function callAiWithFallback({
         images,
         signal
       });
+      const text = typeof reponseTransport === 'string'
+        ? reponseTransport : (reponseTransport && reponseTransport.text) || '';
       if (!text || !String(text).trim()) throw new Error('Réponse vide du fournisseur ' + prov);
       try {
         const duree = Date.now() - tEnvoi;
@@ -6558,6 +6826,11 @@ async function callAiWithFallback({
       } catch {}
       return {
         text,
+        tronquePartiel: !!(reponseTransport &&
+          reponseTransport.tronquePartiel),
+        finishReason: (reponseTransport &&
+          reponseTransport.finishReason) || '',
+        usage: (reponseTransport && reponseTransport.usage) || null,
         usedProvider: prov,
         usedModel: lexModeleTexte(aiCfg.models && aiCfg.models[prov], AI_PROVIDERS[prov].models[0]),
         configAppel: lexDernierAppelIa ? lexDernierAppelIa.configAppel : null,
@@ -6587,6 +6860,9 @@ async function callAiWithFallback({
       /* v15 A13 : 404 = modèle inconnu (erreur de configuration), comme
          400/401/403 : ne pas renvoyer le cours à d'autres fournisseurs. */
       if ([400, 401, 403, 404].includes(err?.status)) throw err;
+      /* v15.14 : troncature = le moteur décide (réduction/bascule
+         redimensionnée), jamais bascule aveugle à plafond identique. */
+      if (err && err.code === 'tronque') throw err;
       if (err?.status != null && !shouldFallbackProvider(err.status) && !/vide/i.test(err?.message || '')) throw err;
       const nextProv = uniqueCandidates[idx + 1];
       if (nextProv) {
@@ -6796,6 +7072,7 @@ function dedupeCollections(data) {
 function mergeCourseDataWithReport(baseData, incomingData, replaceDemo, adoptCours) {
   const report = {
     chaptersAdded: 0, chaptersUpdated: 0, chaptersUnchanged: 0, chaptersKept: 0,
+    chaptersUpdatedTitles: [],
     parasAdded: 0, parasUpdated: 0, parasRemoved: 0, orphanParas: []
   };
   const paraMap = {};
@@ -6892,7 +7169,11 @@ function mergeCourseDataWithReport(baseData, incomingData, replaceDemo, adoptCou
           const score = communs / Math.max(1, Math.min(paras.length, incTexts.size));
           if (score > bestScore) { bestScore = score; bestIdx = ci; }
         });
-        if (bestIdx >= 0 && bestScore >= 0.6) idx = bestIdx;
+        /* v15.14 : petit gabarit (plan/intro) : 3 paragraphes
+           communs ne suffisent pas à fusionner deux chapitres. */
+        const petit = Math.min((cours[bestIdx] || { paras: [] }).paras.length,
+          incTexts.size) < 5;
+        if (bestIdx >= 0 && bestScore >= (petit ? 0.85 : 0.6)) idx = bestIdx;
       }
       const incParas = (inc.paras || []).map(p => ({ ...p }));
       if (idx < 0) {
@@ -6914,6 +7195,8 @@ function mergeCourseDataWithReport(baseData, incomingData, replaceDemo, adoptCou
       }
       const changed = newTexts.filter((t, i) => oldTexts[i] !== t).length;
       report.chaptersUpdated++;
+      report.chaptersUpdatedTitles.push(
+        existing.sub || existing.chap || inc.sub || inc.chap || 'Chapitre');
       report.parasUpdated += Math.min(changed, Math.max(oldTexts.length, newTexts.length));
       report.parasAdded += Math.max(0, newTexts.length - oldTexts.length);
       report.parasRemoved += Math.max(0, oldTexts.length - newTexts.length);
@@ -9310,12 +9593,9 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
   }
   async function copyDoc() {
     if (!docText.trim()) { say('Aucun texte propre à copier.'); return; }
-    try {
-      await navigator.clipboard.writeText(docText);
-      toast('Document propre copié. Colle-le dans ton IA : c’est du texte, pas une image annotée.');
-    } catch {
-      say('Copie automatique refusée par le navigateur : sélectionne le texte ci-dessous et copie-le manuellement.');
-    }
+    await lexCopierAvecRepli(docText, { toastFn: toast,
+      titre: 'Document propre',
+      succes: 'Document propre copié. Colle-le dans ton IA : c’est du texte, pas une image annotée.' });
   }
   async function sendToImport() {
     if (!docText.trim()) { say('Aucun texte propre à envoyer : lance d’abord l’OCR.'); return; }
@@ -9723,8 +10003,9 @@ function LexAtelierScan({ X, onImportText, actif = true }) {
           h('summary', null, `Morceau ${c.index}/${chunks.length}${c.title ? ' — ' + c.title : ''} · ${c.chars} car. · ≈ ${c.tokens.toLocaleString('fr-FR')} tokens`),
           h('pre', { className: 'lex11-pre' }, c.text),
           btn(`Copier le morceau ${c.index}`, async () => {
-            try { await navigator.clipboard.writeText(c.text); toast(`Morceau ${c.index} copié.`); }
-            catch { say('Copie refusée par le navigateur : ouvre le morceau et copie manuellement.'); }
+            await lexCopierAvecRepli(c.text, { toastFn: toast,
+              titre: 'Morceau ' + c.index,
+              succes: 'Morceau ' + c.index + ' copié.' });
           }))))),
 
     (notice || busy) && h('div', { className: 'lex11-notice', role: 'status', 'aria-live': 'polite' },
@@ -11292,8 +11573,8 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
     return b;
   }
   /* Transforme des items relus/acceptés ({type, item}) en items de banque
-     aux formes exactes de D. Les champs de guidage (source, notion,
-     niveau) ne sont pas conservés dans la banque. */
+     aux formes exactes de D. v15.14 : notion + niveau CONSERVÉS
+     (couverture par notion, remédiation ciblée) ; source -> citationSource. */
   function toBankItems(accepted, D, existingIds) {
     const used = new Set(existingIds || []);
     for (const coll of ['quiz', 'flashcards', 'casPratiques']) {
@@ -11314,7 +11595,9 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
         out.quiz.push({ id: freshId('lex11_q', normalizeText(item.q) + '|' + str(item.source)),
           /* v15.7 (audits) : citation source et date conservées sur
              l'item (traçabilité, obsolescence détectable). */
-          citationSource: str(item.source).slice(0, 420), creeLe: Date.now(),
+          citationSource: str(item.source).slice(0, 1200), creeLe: Date.now(),
+          notion: str(item.notion).trim().slice(0, 160),
+          niveau: str(item.niveau).trim().slice(0, 40),
           ch, diff: DIFFS.includes(item.diff) ? item.diff : 'Fondamentaux',
           q: str(item.q).trim(), hint: str(item.hint).trim(),
           opts: asArray(item.opts).map(o => str(o).trim()).slice(0, 4),
@@ -11322,12 +11605,16 @@ ${wrapCourse(str(sourceText).slice(0, 16000), 'COURS SOURCE')}`;
           expl: asArray(item.expl).map(e => str(e).trim()).slice(0, 4), para });
       } else if (type === 'flashcards') {
         out.flashcards.push({ id: freshId('lex11_f', normalizeText(item.q) + '|' + str(item.source)),
-          citationSource: str(item.source).slice(0, 420), creeLe: Date.now(),
+          citationSource: str(item.source).slice(0, 1200), creeLe: Date.now(),
+          notion: str(item.notion).trim().slice(0, 160),
+          niveau: str(item.niveau).trim().slice(0, 40),
           ch, q: str(item.q).trim(), a: str(item.a).trim(),
           kind: ['qr', 'def', 'art', 'jur', 'date', 'pe', 'dist'].includes(item.kind) ? item.kind : 'qr' });
       } else if (type === 'casPratiques') {
         out.casPratiques.push({ id: freshId('lex11_cp', normalizeText(item.titre) + '|' + str(item.enonce).slice(0, 120)),
-          citationSource: str(item.source).slice(0, 420), creeLe: Date.now(),
+          citationSource: str(item.source).slice(0, 1200), creeLe: Date.now(),
+          notion: str(item.notion).trim().slice(0, 160),
+          niveau: str(item.niveau).trim().slice(0, 40),
           ch, titre: str(item.titre).trim() || 'Cas pratique',
           enonce: str(item.enonce).trim(),
           corrige: asArray(item.corrige).map(c => str(c).trim()).slice(0, 4),
@@ -11916,6 +12203,9 @@ const lex11DocumentPropre = {
    générations simultanées (même compte : deux générations x deux IA
    ne doivent pas doubler le débit chez Groq). Réservation avant envoi. */
 const LexRythmeFournisseur = {};
+/* v15.14 : fenêtre minute GLOBALE par fournisseur (générations +
+   vérification croisée partagent le même compte). */
+const LexFenetreFournisseur = {};
 async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts = {}, bank = null,
     callAi, onProgress = null, signal = null, chunkSize = 6500, maxItemsPerCall = 5,
     delaiQuotaMs = 4000, attenteQuotaMaxMs = 65000, chapters = null, complet = false,
@@ -11961,7 +12251,20 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
     }
     return couvertBase;
   };
-  const doneIds = new Set((resumeFrom && resumeFrom.doneJobIds) || []);
+  /* v15.14 : checkpoint réconcilié contre la banque réelle — un job
+     dont les items ne sont pas durablement là est rouvert, les
+     acceptés fantômes disparaissent des compteurs. */
+  const resumeReconcilie = (() => {
+    if (!resumeFrom || typeof LexV1514Core === 'undefined' ||
+        !resumeFrom.itemsParJob) return resumeFrom;
+    const ids = new Set();
+    for (const coll of ['quiz', 'flashcards', 'casPratiques']) {
+      for (const it of (bank && bank[coll]) || []) if (it && it.id) ids.add(it.id);
+    }
+    return LexV1514Core.reconcilierCheckpoint(resumeFrom, ids);
+  })();
+  const doneIds = new Set((resumeReconcilie &&
+    resumeReconcilie.doneJobIds) || []);
   const results = [], echecs = [], journalAppels = [];
   let appels = 0, appelsTermines = 0, quotas = 0, paused = false,
     pauseRaison = '', modeleFermeInfo = null, pauseAttenteMs = 0;
@@ -11972,13 +12275,24 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
      reprise (éléments prêts et % en baisse, équilibre A/B/C/D réinitialisé).
      On repart des compteurs du point de reprise et les parties déjà
      faites comptent dès la première émission : progression monotone. */
-  const baseAcceptes = Math.max(0, (resumeFrom && resumeFrom.acceptes) || 0);
-  const baseDouteux = Math.max(0, (resumeFrom && resumeFrom.douteux) || 0);
+  const baseAcceptes = Math.max(0, (resumeReconcilie && resumeReconcilie.acceptes) || 0);
+  const baseDouteux = Math.max(0, (resumeReconcilie && resumeReconcilie.douteux) || 0);
   /* v15.11 : compteurs par type à la reprise (avant : acceptesParType
      repartait de zéro, les compléments sur-demandaient et la cible
      affichée ne correspondait pas à la session). */
   const baseParType = { quiz: 0, flashcards: 0, casPratiques: 0 };
-  if (resumeFrom && resumeFrom.acceptesParType) {
+  if (resumeReconcilie && resumeReconcilie.itemsParJob && bank) {
+    /* v15.14 : par type depuis les items RÉELLEMENT présents. */
+    const parId = {};
+    for (const coll of Object.keys(baseParType)) {
+      for (const it of bank[coll] || []) if (it && it.id) parId[it.id] = coll;
+    }
+    for (const ids of Object.values(resumeReconcilie.itemsParJob)) {
+      for (const id of ids || []) {
+        if (parId[id]) baseParType[parId[id]]++;
+      }
+    }
+  } else if (resumeFrom && resumeFrom.acceptesParType) {
     for (const t of Object.keys(baseParType)) {
       baseParType[t] = Math.max(0, resumeFrom.acceptesParType[t] || 0);
     }
@@ -12093,6 +12407,9 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
     } catch (e) {}
   };
   const checkpoint = () => ({ doneJobIds: jobs.filter(j => j.status === 'done' || j.status === 'partiel').map(j => j.id),
+    itemsParJob: Object.fromEntries(jobs
+      .filter(j => Array.isArray(j._itemsDeposes))
+      .map(j => [j.id, j._itemsDeposes.slice()])),
     jobs: jobs.map(j => ({ id: j.id, title: j.title, chapterIndex: j.chapterIndex,
       lotIndex: j.lotIndex, demande: j.demande, status: j.status,
       attempts: j.attempts, accepted: j.accepted })),
@@ -12204,10 +12521,13 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
     let completionFaite = etat0 ? etat0.completionFaite : false;
     let offsetCours = etat0 ? (etat0.offsetCours || 0) : 0;
     let reduction = etat0 ? (etat0.reduction || 0) : 0;
+    let tentativesTronque = etat0 ? (etat0.tentativesTronque || 0) : 0;
+    let tronquePartielVu = etat0 ? !!etat0.tronquePartielVu : false;
     const sauverEtat = () => { job._etat = { reste: { ...reste },
       raisons: raisons.slice(), lotResults, lotDepose, tentatives,
       attentesQuota, attentesServeur, attentesReseau, schemaRenforce,
-      completionFaite, offsetCours, reduction }; };
+      completionFaite, offsetCours, reduction, tentativesTronque,
+      tronquePartielVu }; };
     const deposerLot = () => {
       if (lotDepose || !lotResults.length) return;
       lotDepose = true;
@@ -12216,7 +12536,14 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
         .forEach((v, i) => { positionsComptes[i] = v; });
       w.stats.acceptes += lotResults.filter(x =>
         x.validation.ok && !x.validation.quarantaine).length;
-      if (onLot) { try { onLot(lotResults, job); } catch (e) {} }
+      if (onLot) {
+        try {
+          const depot = onLot(lotResults, job);
+          if (depot && Array.isArray(depot.ids)) {
+            job._itemsDeposes = depot.ids.slice();
+          }
+        } catch (e) {}
+      }
     };
     while ((reste.quiz + reste.flashcards + reste.casPratiques) > 0 && !paused) {
       if (signal && signal.aborted) { paused = true; pauseRaison = 'annule'; break; }
@@ -12339,6 +12666,13 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
           w.fenetreTokens = (w.fenetreTokens || [])
             .filter(x => Date.now() - x.t < 60000);
           w.fenetreTokens.push({ t: Date.now(), tokens: plan.tokensTotal });
+          if (w.provider) {
+            LexFenetreFournisseur[w.provider] =
+              (LexFenetreFournisseur[w.provider] || [])
+                .filter(x => Date.now() - x.t < 60000);
+            LexFenetreFournisseur[w.provider]
+              .push({ t: Date.now(), tokens: plan.tokensTotal });
+          }
           journal.tokensEstimes = plan.tokensTotal;
           journal.budgetTokens = plan.budget;
         }
@@ -12350,6 +12684,18 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
         if (res && res.usedProvider) journal.fournisseur = res.usedProvider;
         raw = (res && res.text) || '';
         journal.reponseLongueur = raw.length;
+        if (res && res.usage) journal.usageReel = res.usage;
+        if (res && res.tronquePartiel) {
+          tronquePartielVu = true;
+          journal.tronquePartiel = true;
+          journalGen('attention',
+            'Réponse tronquée PARTIELLE de ' + (w.provider || 'l’IA') +
+            ' (plafond de sortie atteint) : les éléments complets sont ' +
+            'sauvés, la suite part en lot réduit' +
+            (parallele && autreVivant(w) ? ' et la complétion bascule si besoin' : '') +
+            ', jamais en silence.',
+            { code: 'tronque' });
+        }
         if (res && res.configAppel) journal.configAppel = res.configAppel;
         if (res && res.reessai400) journal.reessai400 = res.reessai400;
       } catch (e) {
@@ -12357,6 +12703,42 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
         if (e && e.name === 'AbortError') { paused = true; pauseRaison = 'annule'; break; }
         const info = erreurInfo(e, 'generation');
         journal.erreurs.push(info);
+        if (info.code === 'tronque') {
+          /* v15.14 conduite troncature : réduction franche ou bascule
+             redimensionnée, jamais réessai identique, pause expliquée
+             seulement après réductions. */
+          const conduite = typeof LexV1514Core !== 'undefined'
+            ? LexV1514Core.conduiteTronque({
+                tentativesTronque,
+                autreDispo: parallele && autreVivant(w) &&
+                  !(job._tronqueProviders &&
+                    job._tronqueProviders.has(w.provider)) })
+            : { action: 'reduire', reduction: 1, texte: 'lot réduit' };
+          tentativesTronque++;
+          reduction = Math.min(3, reduction + (conduite.reduction || 1));
+          journalGen('attention',
+            'Réponse tronquée à vide de ' + (w.provider || 'l’IA') +
+            ' : ' + conduite.texte + '.', { code: 'tronque' });
+          if (conduite.action === 'bascule') {
+            (job._tronqueProviders = job._tronqueProviders || new Set())
+              .add(w.provider);
+            w.cooldownUntil = Date.now() + 15000;
+            tentatives--; sauverEtat();
+            emettre(job, 'Une de tes IA a tronqué sa réponse : cette ' +
+              'partie bascule chez l’autre en lot réduit, la génération continue.');
+            return 'requeue';
+          }
+          if (conduite.action === 'reduire' && tentatives < 4) {
+            tentatives--; continue;
+          }
+          paused = true; pauseRaison = 'tronque';
+          pauseAttenteMs = 30000;
+          echecs.push({ call: journal.appel, phase: info.phase,
+            status: info.status, code: 'tronque',
+            erreur: 'Réponses tronquées répétées malgré les lots réduits : génération en pause reprenable, rien n’est perdu.',
+            detail: info.message, chapitre: job.title });
+          break;
+        }
         if (info.status === 413) {
           /* 413 = demande trop grosse pour CE fournisseur (cause
              juste, pas un quota générique) : bascule immédiate chez
@@ -12603,7 +12985,11 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
       } catch (e) {}
       let nbParses = parsed.quiz.length + parsed.flashcards.length + parsed.casPratiques.length;
       journal.itemsParses = nbParses;
-      recusSession += nbParses;
+      /* v15.14 : reçus session = parsés RETENUS (surplus au-delà de
+         reste+2 non compté comme reçu utile). */
+      recusSession += Math.min(nbParses,
+        (reste.quiz + 2) + (reste.flashcards + 2) +
+        (reste.casPratiques + 1));
       if (plan && plan.coursChars) {
         offsetCours = (offsetCours + plan.coursChars) %
           Math.max(1, job.text.length);
@@ -12690,24 +13076,28 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
           for (const g of groupes) {
             const promptV = LexV1513Core.promptVerification({
               subject, items: g.map(s => s.resultat) });
+            /* v15.14 : plafond vérification avec marge raisonnement. */
+            const plafondV = 400 + g.length * 120;
             const tokensV = LexV1513Core.estimerTokens(
-              promptV.system + promptV.user) + 120 + g.length * 60;
+              promptV.system + promptV.user) + plafondV;
             /* Fenêtre glissante du vérificateur : ne jamais faire
                dépasser sa limite/minute connue par la vérification. */
             if (pacingMs > 0 && limVerif.tpm) {
               let garde = 0;
               while (garde++ < 50) {
-                autre.fenetreTokens = (autre.fenetreTokens || [])
-                  .filter(x => Date.now() - x.t < 60000);
-                const somme = autre.fenetreTokens
+                /* Fenêtre GLOBALE du fournisseur (toutes générations). */
+                const fenetreG = (LexFenetreFournisseur[autre.provider] =
+                  (LexFenetreFournisseur[autre.provider] || [])
+                    .filter(x => Date.now() - x.t < 60000));
+                autre.fenetreTokens = fenetreG;
+                const somme = fenetreG
                   .reduce((a, x) => a + x.tokens, 0);
                 if (somme + tokensV <= limVerif.tpm * 0.92) break;
-                const plusAncien = autre.fenetreTokens[0];
+                const plusAncien = fenetreG[0];
                 const attente = plusAncien
                   ? Math.min(25000, Math.max(250,
                       60000 - (Date.now() - plusAncien.t)))
                   : 1000;
-                if (attente >= 25000 && garde > 2) break;
                 await sleep(attente);
               }
             }
@@ -12716,11 +13106,12 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
               appels++; autre.appels++; autre.stats.envois++;
               autre.verifications = (autre.verifications || 0) + 1;
               verifStats.appels++;
-              autre.fenetreTokens = (autre.fenetreTokens || [])
-                .filter(x => Date.now() - x.t < 60000);
+              autre.fenetreTokens = (LexFenetreFournisseur[autre.provider] =
+                (LexFenetreFournisseur[autre.provider] || [])
+                  .filter(x => Date.now() - x.t < 60000));
               autre.fenetreTokens.push({ t: Date.now(), tokens: tokensV });
               const resV = await callAi(promptV.system, promptV.user,
-                120 + g.length * 80,
+                plafondV,
                 { provider: autre.provider, parallele, verification: true });
               appelsTermines++; autre.stats.ok++;
               verdicts = LexV1513Core.parserVerification(
@@ -12838,6 +13229,13 @@ async function lexIaGenerateItems({ subject = 'Droit', sourceText = '', counts =
          Lot quasi complet (>= 75 %) : on avance, quota préservé. */
       if (lot.acceptes > 0) {
         const manquant = reste.quiz + reste.flashcards + reste.casPratiques;
+        if (tronquePartielVu && manquant >= 1 && tentatives < 4) {
+          tronquePartielVu = false;
+          reduction = Math.min(3, reduction + 1);
+          raisons = [...new Set([...raisons,
+            'réponse précédente tronquée : complète seulement le manquant en lot réduit'])];
+          continue;
+        }
         if (!completionFaite && manquant >= 2 &&
             lot.acceptes < demandeTotale * 0.85 && tentatives < 3) {
           completionFaite = true;
@@ -13621,10 +14019,9 @@ function LexStudioIA({ X }) {
     toast('Pack téléchargé : colle-le dans ton IA externe, puis réimporte sa réponse à l’étape 5.');
   }
   async function copyPack() {
-    try {
-      await navigator.clipboard.writeText(packText());
-      toast('Pack copié dans le presse-papiers.');
-    } catch (e) { setError('Copie impossible dans ce navigateur : télécharge le pack (.md) à la place.'); }
+    await lexCopierAvecRepli(packText(), { toastFn: toast,
+      titre: 'Pack Studio IA',
+      succes: 'Pack copié dans le presse-papiers.' });
   }
   function importResponse() {
     try {
@@ -14679,8 +15076,18 @@ async function lexWipeAll() {
     } catch {}
   }
   report.verifie = report.residus.length === 0;
-  try { if (window.caches && caches.keys) { const names = await caches.keys(); for (const n of names) { if (await caches.delete(n)) report.caches++; } } } catch {}
-  try { window.localStorage.removeItem('lexos_v15_wipe_signal'); } catch {}
+  /* v15.14 : caches de CETTE app seulement (origine partagée type
+     GitHub Pages : les caches des autres sites ne partent plus) ;
+     signal d'effacement CONSERVÉ (un onglet suspendu qui le manque
+     ne doit pas réécrire l'espace effacé à son réveil). */
+  try {
+    if (window.caches && caches.keys) {
+      const names = await caches.keys();
+      for (const n of names) {
+        if (/lexos/i.test(n) && await caches.delete(n)) report.caches++;
+      }
+    }
+  } catch {}
   try { report.legacyDcPreserved = !!window.localStorage.getItem('lexos_droit_compare_l1_master_v2'); } catch {}
   return report;
 }
@@ -14933,6 +15340,14 @@ function App() {
       baseWsRef.current = saved;
       dbHydratedRef.current = true;
       setDbReady(true);
+      /* v15.14 : même adresse, deux variantes — avertir si l'autre
+         variante a écrit en dernier, sans bloquer la progression. */
+      if (saved && saved.__variante && saved.__variante !== 'testeurs') {
+        setTimeout(() => toast('Attention : cet espace a été écrit ' +
+          'en dernier par la variante « ' + saved.__variante + ' ». ' +
+          'Ta progression est conservée, mais vérifie que tu es ' +
+          'bien sur la version testeurs (Paramètres → À propos).'), 600);
+      }
     };
     /* Variante testeurs v15.2 : retrait propre du droit comparé d'une
      * installation existante (épreuve passée), uniquement sur hydratation
@@ -15291,12 +15706,10 @@ function App() {
     if (!iaFail) return null;
     const h = React.createElement;
     const copier = async () => {
-      try {
-        await navigator.clipboard.writeText(iaFail.diagnostic || '');
-        toast('Diagnostic copié : colle-le dans ton message (aucune clé, aucun cours dedans).');
-      } catch {
-        toast('Copie impossible ici : sélectionne le texte du diagnostic ci-dessous.');
-      }
+      await lexCopierAvecRepli(
+        iaFail.diagnostic || LexJournal.texte(),
+        { toastFn: toast, titre: 'Diagnostic',
+          succes: 'Diagnostic copié : colle-le dans ton message (aucune clé, aucun cours dedans).' });
     };
     const remp = iaFail.remplacement && iaFail.remplacement.nouveau
       ? iaFail.remplacement : null;
@@ -16330,29 +16743,46 @@ function App() {
   const integrerItemsDirect = (subjectId, results) => {
     const acceptes = (results || []).filter(r => r.validation &&
       r.validation.ok && !r.validation.quarantaine);
-    if (!acceptes.length) return { quiz: 0, flashcards: 0, casPratiques: 0, total: 0 };
+    if (!acceptes.length) return { quiz: 0, flashcards: 0,
+      casPratiques: 0, total: 0, ids: [] };
     const etat = wsRef.current.states[subjectId];
     const D = (etat && etat.data) || {};
     const bank = LexIaCore.toBankItems(acceptes, D);
-    const ajoutes = { quiz: 0, flashcards: 0, casPratiques: 0, total: 0 };
-    setWs(prev => {
-      const cur = prev.states[subjectId];
-      if (!cur) return prev;
-      const data = { ...cur.data };
-      for (const coll of ['quiz', 'flashcards', 'casPratiques']) {
-        const existants = data[coll] || [];
-        const ids = new Set(existants.map(x => x.id));
-        const questions = new Set(existants.map(x =>
-          LexIaCore.normalizeText(x.q || x.titre || '')));
-        const nouveaux = (bank[coll] || []).filter(x => !ids.has(x.id) &&
-          !questions.has(LexIaCore.normalizeText(x.q || x.titre || '')));
-        ajoutes[coll] = nouveaux.length;
-        ajoutes.total += nouveaux.length;
-        data[coll] = [...existants, ...nouveaux];
-      }
-      return { ...prev, states: { ...prev.states,
-        [subjectId]: { ...cur, data } } };
-    });
+    /* v15.14 : calcul AVANT setWs (aucun effet de bord dans
+       l'updater React, ré-exécutable) ; ids retournés pour le
+       checkpoint réconciliable. */
+    const ajoutes = { quiz: 0, flashcards: 0, casPratiques: 0,
+      total: 0, ids: [] };
+    const nouveauxParColl = {};
+    for (const coll of ['quiz', 'flashcards', 'casPratiques']) {
+      const existants = D[coll] || [];
+      const ids = new Set(existants.map(x => x.id));
+      const questions = new Set(existants.map(x =>
+        LexIaCore.normalizeText(x.q || x.titre || '')));
+      const nouveaux = (bank[coll] || []).filter(x => !ids.has(x.id) &&
+        !questions.has(LexIaCore.normalizeText(x.q || x.titre || '')));
+      nouveauxParColl[coll] = nouveaux;
+      ajoutes[coll] = nouveaux.length;
+      ajoutes.total += nouveaux.length;
+      ajoutes.ids.push(...nouveaux.map(x => x.id));
+    }
+    if (ajoutes.total) {
+      setWs(prev => {
+        const cur = prev.states[subjectId];
+        if (!cur) return prev;
+        const data = { ...cur.data };
+        for (const coll of ['quiz', 'flashcards', 'casPratiques']) {
+          const ids = new Set((data[coll] || []).map(x => x.id));
+          const aAjouter = nouveauxParColl[coll]
+            .filter(x => !ids.has(x.id));
+          if (aAjouter.length) {
+            data[coll] = [...(data[coll] || []), ...aAjouter];
+          }
+        }
+        return { ...prev, states: { ...prev.states,
+          [subjectId]: { ...cur, data } } };
+      });
+    }
     return ajoutes;
   };
   const retirerItemDirect = (subjectId, entry) => {
@@ -16532,12 +16962,34 @@ function App() {
           lexIaDepositReview(subjectSnap.id, lotResults);
         },
         onCheckpoint: cp => {
-          lex11Store.set(fileKey, cp);
-          const ctx = { ...contexte, acceptes: cp.acceptes,
-            cibleTotale: cp.cibleTotale, totalJobs: cp.totalJobs,
-            doneJobs: cp.doneJobs };
-          lex11Store.set(contexteKey, ctx);
-          lex11Store.set(cles.contexteLegacy, ctx);
+          /* v15.14 (audit P0-3) : checkpoint écrit APRÈS confirmation
+             d'écriture durable de la banque (flush du DeferredWriter),
+             sinon marqué non durable et réconcilié à la reprise
+             contre les ids réellement présents. */
+          const ecrire = durable => {
+            lex11Store.set(fileKey, { ...cp, durable: !!durable });
+            const ctx = { ...contexte, acceptes: cp.acceptes,
+              cibleTotale: cp.cibleTotale, totalJobs: cp.totalJobs,
+              doneJobs: cp.doneJobs };
+            const avant = lex11Store.get(contexteKey, null);
+            const fusion = { ...ctx,
+              diagnostic: (avant && avant.diagnostic) || ctx.diagnostic };
+            lex11Store.set(contexteKey, fusion);
+            lex11Store.set(cles.contexteLegacy, fusion);
+          };
+          (async () => {
+            try {
+              const debut = Date.now();
+              while (writerRef.current && writerRef.current.dirty &&
+                  Date.now() - debut < 5000) {
+                await writerRef.current.flush();
+                if (writerRef.current && writerRef.current.dirty) {
+                  await new Promise(r => setTimeout(r, 60));
+                }
+              }
+              ecrire(!(writerRef.current && writerRef.current.dirty));
+            } catch { ecrire(false); }
+          })();
         },
         onProgress: p => {
           if (p.label && /bascule|relais|à sa limite|saturée/i.test(p.label) &&
@@ -16575,8 +17027,9 @@ function App() {
               [activeProv]: modeleEffectif } };
           const r = await callAiWithFallback({
             aiCfg: cfgAppel, preferredProvider: provTravailleur,
-            allowedProviders: optsAppel.parallele
-              ? [provTravailleur] : consent.allowedProviders,
+            /* v15.14 : solo = ce fournisseur seul (dimensionnement
+               du planificateur), bascule seulement via le moteur. */
+            allowedProviders: [provTravailleur],
             systemPrompt: system, userPrompt: user, maxTokens,
             formatReponse: 'texte',
             signal: controller.signal,
@@ -16597,6 +17050,18 @@ function App() {
       const diagnostic = lexIaDiagnosticText({ provider: activeProv,
         model: modeleEffectif, counts, out, contexte: kindLabel });
       { const rt = runtimeGen(id); if (rt) rt.diagnostic = diagnostic; }
+      /* v15.14 : diagnostic persisté (expurgé, borné) dans le
+         contexte de reprise — copiable après fermeture/réouverture,
+         le moment exact où on en a besoin. */
+      try {
+        const diagPropre = typeof LexV1514Core !== 'undefined'
+          ? diagnostic.split('\n').map(l =>
+              LexV1514Core.expurgerTexte(l, 420)).join('\n').slice(0, 12000)
+          : diagnostic.slice(0, 12000);
+        const ctxDiag = lex11Store.get(contexteKey, null) || contexte;
+        lex11Store.set(contexteKey, { ...ctxDiag, diagnostic: diagPropre });
+        lex11Store.set(cles.contexteLegacy, { ...ctxDiag, diagnostic: diagPropre });
+      } catch {}
       const relancer = (nouveauModele, countsReduits) => lancerGeneration({
         subjectSnap, sourceText, chapters, genId: id,
         counts: countsReduits || counts, complet, kindLabel,
@@ -16782,7 +17247,7 @@ function App() {
             : ' envoi en échec sans bloquer le reste.') : ''),
         ajoutes, principal, douteux: out.douteux, rejetes: out.rejetes,
         raisonsSimples: out.raisonsSimples, echecs: out.echecs.length } : g);
-      setGenOuvert(true);
+      /* v15.14 : fin = pilule synthétique + notification, détail au tap. */
       notifierFinGeneration('LexOS — ' + nomPrincipal.toLowerCase(),
         nomPrincipal + ' : ' + nbPrincipal +
         (nbPrincipal > 1 ? ' éléments' : ' élément') + ' dans ' + subjectSnap.name +
@@ -16792,6 +17257,11 @@ function App() {
       const diagnostic = lexIaDiagnosticText({ provider: activeProv,
         model: modeleEffectif, counts, erreur: err, contexte: kindLabel });
       { const rt = runtimeGen(id); if (rt) rt.diagnostic = diagnostic; }
+      try {
+        const ctxDiag = lex11Store.get(contexteKey, null) || contexte;
+        lex11Store.set(contexteKey, { ...ctxDiag,
+          diagnostic: diagnostic.slice(0, 12000) });
+      } catch {}
       jlog(err && err.name === 'AbortError' ? 'info' : 'erreur',
         (err && err.name === 'AbortError'
           ? 'Génération annulée ; '
@@ -16952,7 +17422,8 @@ function App() {
           ' génération(s) retrouvée(s) (' +
           entrees.map(e => e.etiquette + ' : ' + e.status).join(' ; ') +
           '), aucune relancée sans accord.');
-        setGenOuvert(true);
+        /* v15.14 : reprise = pilule synthétique fermée, jamais de
+           panneaux dépliés d'office (terrain 19h16). */
       }
     } catch {}
   }, [dbReady]);
@@ -17022,89 +17493,193 @@ function App() {
     retirerGen(entree.id);
     genRuntimesRef.current.delete(entree.id);
   };
-  /* Pile de pilules/panneaux : une carte par génération, ordre de
-     lancement stable, jamais superposées (lex-v1511.css réserve la
-     place en bas d'écran pour ne recouvrir aucun bouton). */
-  const renderGeneration = () => gens.length > 0 &&
-    React.createElement('div', {
-      className: 'lex-gen-pile', 'data-count': Math.min(3, gens.length),
-      'aria-label': 'Générations IA (' + gens.length + ')' },
-    gens.map(entree => React.createElement(ProgressModal, {
-      key: entree.id,
-      gen: entree,
-      ouvert: genOuvert,
-      panelScrollRef: genPanelScrollRef,
-      onOuvrir: ouvrirPanneauGen,
-      onReduire: fermerPanneauGen,
-      onPause: () => {
-        const rt = runtimeGen(entree.id);
-        if (rt && rt.controle) {
-          rt.controle.pause = !rt.controle.pause;
-          const enPause = rt.controle.pause;
-          LexJournal.log('info', 'generation',
-            '[' + (entree.etiquette || 'Génération') + '] ' +
-            (enPause ? 'Pause demandée par l’utilisateur.'
-                     : 'Reprise demandée par l’utilisateur.'));
-          majGen(entree.id, g => g ? { ...g, pause: enPause,
-            pauseDepuis: enPause ? Date.now() : null,
-            pauseMs: (g.pauseMs || 0) + (!enPause && g.pauseDepuis
-              ? Date.now() - g.pauseDepuis : 0),
-            label: enPause
-              ? 'Pause demandée : la génération s’arrêtera après l’envoi en cours.'
-              : 'Reprise de la génération…' } : g);
-        }
-      },
-      onAnnuler: () => {
-        if (entree.status === 'file') {
-          genQueueRef.current = genQueueRef.current
-            .filter(q => q.genId !== entree.id);
-          retirerGen(entree.id);
-          LexJournal.log('info', 'generation',
-            '[' + (entree.etiquette || 'Génération') +
-            '] Retirée de la file par l’utilisateur.');
-          return;
-        }
-        /* En pause quota : annule la reprise automatique seulement. */
-        if (entree.status === 'pause' && entree.autoRepriseAt) {
-          if (autoRepriseTimersRef.current.has(entree.id)) {
-            clearTimeout(autoRepriseTimersRef.current.get(entree.id));
-            autoRepriseTimersRef.current.delete(entree.id);
-          }
-          majGen(entree.id, g => g ? { ...g, autoRepriseAt: 0,
-            label: 'Reprise automatique annulée. Reprends quand tu veux : ' +
-              'elle repartira où elle s’est arrêtée, rien n’est perdu.' } : g);
-          return;
-        }
-        const rt = runtimeGen(entree.id);
-        if (rt && rt.controller) rt.controller.abort();
-      },
-      onFermer: fermerPanneauGen,
-      onCommencer: () => ouvrirResultatGeneration(entree,
-        entree.principal || 'quiz'),
-      onRelire: () => ouvrirResultatGeneration(entree, 'relecture'),
-      onReprendre: () => {
-        if (entree.status === 'interrompue') {
-          reprendreGenerationInterrompue(entree);
-          return;
-        }
-        const rt = runtimeGen(entree.id);
-        if (rt && rt.relancer) {
-          if (autoRepriseTimersRef.current.has(entree.id)) {
-            clearTimeout(autoRepriseTimersRef.current.get(entree.id));
-            autoRepriseTimersRef.current.delete(entree.id);
-          }
-          rt.relancer(null);
-        }
-      },
-      onDiagnostic: async () => {
-        try {
-          const rt = runtimeGen(entree.id);
-          await navigator.clipboard.writeText(
-            (rt && rt.diagnostic) || '');
-          toast('Diagnostic copié : colle-le dans ton message (aucune clé, aucun cours dedans).');
-        } catch { toast('Copie impossible ici.'); }
+  /* v15.14 (François 19h14) : UNE pilule synthétique moitié de
+     largeur, deux progressions en lignes compactes, détail au tap
+     en panneau UNIQUE (une ligne par génération, actions par ligne
+     + reprise commune), jamais d'ouverture automatique. */
+  const actionsGeneration = entree => ({
+    onPause: () => {
+      const rt = runtimeGen(entree.id);
+      if (rt && rt.controle) {
+        rt.controle.pause = !rt.controle.pause;
+        const enPause = rt.controle.pause;
+        LexJournal.log('info', 'generation',
+          '[' + (entree.etiquette || 'Génération') + '] ' +
+          (enPause ? 'Pause demandée par l’utilisateur.'
+                   : 'Reprise demandée par l’utilisateur.'));
+        majGen(entree.id, g => g ? { ...g, pause: enPause,
+          pauseDepuis: enPause ? Date.now() : null,
+          pauseMs: (g.pauseMs || 0) + (!enPause && g.pauseDepuis
+            ? Date.now() - g.pauseDepuis : 0),
+          label: enPause
+            ? 'Pause demandée : la génération s’arrêtera après l’envoi en cours.'
+            : 'Reprise de la génération…' } : g);
       }
-    })));
+    },
+    onAnnuler: () => {
+      if (entree.status === 'file') {
+        genQueueRef.current = genQueueRef.current
+          .filter(q => q.genId !== entree.id);
+        retirerGen(entree.id);
+        return;
+      }
+      if (entree.status === 'pause' && entree.autoRepriseAt) {
+        if (autoRepriseTimersRef.current.has(entree.id)) {
+          clearTimeout(autoRepriseTimersRef.current.get(entree.id));
+          autoRepriseTimersRef.current.delete(entree.id);
+        }
+        majGen(entree.id, g => g ? { ...g, autoRepriseAt: 0,
+          label: 'Reprise automatique annulée. Reprends quand tu veux : ' +
+            'elle repartira où elle s’est arrêtée, rien n’est perdu.' } : g);
+        return;
+      }
+      const rt = runtimeGen(entree.id);
+      if (rt && rt.controller) rt.controller.abort();
+    },
+    onCommencer: () => ouvrirResultatGeneration(entree,
+      entree.principal || 'quiz'),
+    onRelire: () => ouvrirResultatGeneration(entree, 'relecture'),
+    onReprendre: () => {
+      if (entree.status === 'interrompue') {
+        reprendreGenerationInterrompue(entree);
+        return;
+      }
+      const rt = runtimeGen(entree.id);
+      if (rt && rt.relancer) {
+        if (autoRepriseTimersRef.current.has(entree.id)) {
+          clearTimeout(autoRepriseTimersRef.current.get(entree.id));
+          autoRepriseTimersRef.current.delete(entree.id);
+        }
+        rt.relancer(null);
+      }
+    },
+    onMasquer: () => {
+      retirerGen(entree.id);
+      if (entree.status === 'termine') {
+        try {
+          const cles = clesGeneration(entree.subjectId, entree.id);
+          const ctx = lex11Store.get(cles.contexte, null);
+          if (ctx) lex11Store.set(cles.contexte, { ...ctx, vu: true });
+        } catch {}
+      }
+    },
+    onDiagnostic: async () => {
+      /* v15.14 : diagnostic runtime, sinon persisté dans le
+         contexte, sinon journal — jamais la chaîne vide. */
+      const rt = runtimeGen(entree.id);
+      let texte = (rt && rt.diagnostic) || '';
+      if (!texte) {
+        try {
+          const cles = clesGeneration(entree.subjectId, entree.id);
+          const ctx = lex11Store.get(cles.contexte, null) ||
+            lex11Store.get(cles.contexteLegacy, null);
+          texte = (ctx && ctx.diagnostic) || '';
+        } catch {}
+      }
+      if (!texte) texte = LexJournal.texte();
+      await lexCopierAvecRepli(texte, { toastFn: toast,
+        titre: 'Diagnostic',
+        succes: 'Diagnostic copié : colle-le dans ton message (aucune clé, aucun cours dedans).' });
+    }
+  });
+  const renderGeneration = () => {
+    if (!gens.length) return null;
+    const h = React.createElement;
+    const synthese = typeof LexV1514Core !== 'undefined'
+      ? LexV1514Core.syntheseGenerations(gens)
+      : { lignes: gens.map(g => ({ id: g.id, etiquette: g.etiquette,
+          pct: g.pct || 0, prets: g.acceptes || 0, statut: g.status })),
+          mention: '' };
+    const lignePilule = l => h('span', { key: l.id,
+        className: 'lex-gen-synthese-ligne' },
+      h('span', { className: 'nom' }, l.etiquette),
+      h('span', { className: 'lex-gen-mini-barre', 'aria-hidden': 'true' },
+        h('i', { style: { width: l.pct + '%' } })),
+      h('span', { className: 'chiffres' },
+        l.pct + ' % · ' + l.prets + (l.prets > 1 ? ' prêts' : ' prêt')));
+    if (!genOuvert) {
+      return h('div', { className: 'lex-gen-pile', 'data-count': 1,
+          'data-ouvert': '0',
+          'aria-label': 'Générations IA (' + gens.length + ')' },
+        h('button', { type: 'button',
+            className: 'lex-gen-pastille lex-gen-synthese card',
+            onClick: ouvrirPanneauGen,
+            'aria-label': synthese.lignes.map(l => l.etiquette + ' ' +
+              l.pct + ' %, ' + l.prets + ' prêts').join(' ; ') +
+              '. Ouvrir le détail.' },
+          synthese.lignes.map(lignePilule),
+          synthese.mention && h('span',
+            { className: 'lex-gen-synthese-mention' }, synthese.mention)));
+    }
+    const reprenables = gens.filter(g =>
+      ['pause', 'interrompue', 'echec'].includes(g.status));
+    return h('div', { className: 'lex-gen-pile', 'data-count': 1,
+        'data-ouvert': '1',
+        'aria-label': 'Générations IA (' + gens.length + ')' },
+      h('section', { className: 'lex-gen-panneau lex-gen-panneau-unique card',
+          'aria-label': 'Détail des générations IA' },
+        h('div', { className: 'lex-gen-tete' },
+          h('strong', null, gens.length > 1
+            ? gens.length + ' générations' : 'Génération IA'),
+          reprenables.length > 1 && h('button', { type: 'button',
+            className: 'btn pri',
+            onClick: () => reprenables.forEach(g =>
+              actionsGeneration(g).onReprendre()) }, 'Tout reprendre'),
+          h('button', { type: 'button', className: 'btn',
+            'aria-label': 'Réduire (les générations continuent)',
+            onClick: fermerPanneauGen }, 'Réduire')),
+        gens.map(entree => {
+          const a = actionsGeneration(entree);
+          const l = synthese.lignes.find(x => x.id === entree.id) || {};
+          const enCours = entree.status === 'en-cours' ||
+            entree.status === 'demarrage';
+          return h('div', { key: entree.id, className: 'lex-gen-ligne',
+              'data-gen-id': entree.id },
+            h('div', { className: 'lex-gen-ligne-tete' },
+              h('span', { className: 'nom' }, entree.etiquette ||
+                'Génération'),
+              h('span', { className: 'badge font-mono' },
+                (l.pct || 0) + ' % · ' + (l.prets || 0) + ' prêts')),
+            h('div', { className: 'lex-gen-barre', role: 'progressbar',
+                'aria-valuemin': 0, 'aria-valuemax': 100,
+                'aria-valuenow': l.pct || 0,
+                'aria-label': 'Progression ' + (entree.etiquette || '') },
+              h('i', { className: 'lex-gen-remplissage',
+                style: { width: (l.pct || 0) + '%' } })),
+            entree.label && h('p', { className: 'lex-gen-label' },
+              entree.label),
+            h('div', { className: 'lex-gen-actions' },
+              entree.status === 'termine' && h('button',
+                { type: 'button', className: 'btn pri',
+                  onClick: a.onCommencer },
+                entree.principal === 'flashcards'
+                  ? 'Commencer les cartes'
+                  : entree.principal === 'casPratiques'
+                    ? 'Voir les cas pratiques' : 'Commencer le QCM'),
+              entree.status === 'termine' && h('button',
+                { type: 'button', className: 'btn', onClick: a.onRelire },
+                'Relire (optionnel)'),
+              ['pause', 'interrompue', 'echec'].includes(entree.status) &&
+                h('button', { type: 'button', className: 'btn pri',
+                  onClick: a.onReprendre }, 'Reprendre'),
+              entree.status === 'pause' && entree.autoRepriseAt > 0 &&
+                h('button', { type: 'button', className: 'btn',
+                  onClick: a.onAnnuler }, 'Ne pas reprendre auto'),
+              entree.status === 'file' && h('button',
+                { type: 'button', className: 'btn', onClick: a.onAnnuler },
+                'Retirer de la file'),
+              enCours && entree.status === 'en-cours' && h('button',
+                { type: 'button', className: 'btn', onClick: a.onPause },
+                entree.pause ? 'Reprendre' : 'Pause'),
+              enCours && entree.status === 'en-cours' && h('button',
+                { type: 'button', className: 'btn', onClick: a.onAnnuler },
+                'Annuler (garde les prêts)'),
+              h('button', { type: 'button', className: 'btn',
+                onClick: a.onDiagnostic }, 'Copier le diagnostic'),
+              h('button', { type: 'button', className: 'btn',
+                onClick: a.onMasquer }, 'Masquer')));
+        })));
+  };
   const importChainRef = useRef(Promise.resolve());
   const importPrevQueueRef = useRef([]);
   const importPrevOpenRef = useRef(false);
@@ -17526,7 +18101,7 @@ function App() {
     }
     return { ok: true, data: dataIa };
   };
-  const commitImportAssistant = async ({ subjectId, text, name, file, mode, aiData, removeChapterIds, forceNoSnapshot }) => {
+  const commitImportAssistant = async ({ subjectId, text, name, file, mode, aiData, removeChapterIds, forceNoSnapshot, confirmeRemplacement }) => {
     const wsNow = wsRef.current;
     const subject = (wsNow.subjects || []).find(s => s.id === subjectId);
     if (!subject) return { ok: false, message: 'Cette matière n’existe plus. Choisis-en une autre à l’étape 1.' };
@@ -17549,6 +18124,21 @@ function App() {
       baseData = { ...baseData, cours: (baseData.cours || []).filter(c => !rm.has(c.id)) };
     }
     const mergePreview = mergeCourseDataWithReport(baseData, incoming, replace, true);
+    /* v15.14 (audit P0-4) : « Ajouter » ne remplace plus un
+       chapitre de même chemin en silence, contre la promesse
+       d'écran. Confirmation explicite listant les chapitres. */
+    if (!replace && mergePreview.report.chaptersUpdated > 0 &&
+        !(removeChapterIds && removeChapterIds.length) &&
+        !confirmeRemplacement) {
+      return { ok: false, code: 'confirmation-remplacement',
+        chapters: mergePreview.report.chaptersUpdatedTitles || [],
+        message: 'Ce texte contient une version différente de ' +
+          mergePreview.report.chaptersUpdated + ' chapitre(s) déjà ' +
+          'présent(s) : ' +
+          (mergePreview.report.chaptersUpdatedTitles || []).join(', ') +
+          '. Ajouter quand même remplacera ces chapitres (copie de ' +
+          'secours créée avant).' };
+    }
     const warnings = [];
     /* Copie de secours avant tout ajout/remplacement dans une matière
        déjà remplie. Si elle échoue, l'utilisateur décide en connaissance
@@ -17561,9 +18151,14 @@ function App() {
       takeSnapshot('Avant premier cours de « ' + subject.name + ' »').catch(() => {});
     }
     const isDocFile = file && /\.(pdf|docx)$/i.test(file.name || '');
+    let nouvelleEmpreinte = '';
     if (isDocFile) {
-      /* v15.13 : PDF d'origine toujours conservé, ancien archivé. */
+      /* v15.13 : PDF d'origine toujours conservé, ancien archivé.
+         v15.14 : empreinte de contenu pour les ancres. */
       const fileOk = await LexFiles.putAvecArchive(subject.id, file);
+      nouvelleEmpreinte = (fileOk && fileOk.empreinte) ||
+        (typeof LexV1514Core !== 'undefined'
+          ? await LexV1514Core.empreinteFichier(file).catch(() => '') : '');
       if (!fileOk) warnings.push('Ton fichier d’origine n’a pas pu être gardé dans le navigateur, mais le texte de ton cours est bien ajouté.');
     } else if (replace) {
       await LexFiles.archiverActuel(subject.id).catch(() => {});
@@ -17574,7 +18169,8 @@ function App() {
        archivées si le fichier change, avec avertissement explicite. */
     const baseAncresImp = (isDocFile || replace)
       ? lexArchiverAncresSource(curState, curState.rawSourceName,
-          isDocFile ? file.name : (name || ''))
+          isDocFile ? file.name : (name || ''),
+          curState.rawSourceEmpreinte || '', nouvelleEmpreinte)
       : { hl: curState.hl, annotations: curState.annotations, archivees: 0 };
     if (baseAncresImp.archivees) warnings.push(baseAncresImp.archivees +
       ' surlignage(s) ou note(s) sur les pages de l’ancien document ont été archivés : ' +
@@ -17594,10 +18190,20 @@ function App() {
           ...prev.states,
           [subjectId]: {
             ...cur,
+            /* v15.14 : remplacement confirmé = source datée en
+               tête, pas concaténation aveugle ancien + nouveau. */
             rawSourceText: replace || isRetry || !cur.rawSourceText
               ? preserved
-              : cur.rawSourceText + '\n\n' + preserved,
+              : (mergePreview.report.chaptersUpdated > 0
+                  ? '[Version du ' + new Date().toISOString().slice(0, 10) +
+                    ' — chapitres remplacés : ' +
+                    (mergePreview.report.chaptersUpdatedTitles || []).join(', ') +
+                    ']\n\n' + preserved + '\n\n[Version précédente conservée]\n\n' +
+                    cur.rawSourceText
+                  : cur.rawSourceText + '\n\n' + preserved),
             rawSourceName: name || cur.rawSourceName || 'Mon cours',
+            rawSourceEmpreinte: nouvelleEmpreinte ||
+              cur.rawSourceEmpreinte || '',
             processingMode: aiData ? 'ai_enhanced' : 'local_only',
             data: mergePreview.data,
             hl: anchors.hl,
@@ -17880,10 +18486,9 @@ function App() {
           React.createElement("button", { type: "button", className: "btn pri",
             style: { minHeight: 48 },
             onClick: async () => {
-              try {
-                await navigator.clipboard.writeText(LexJournal.texte());
-                toast('Rapport technique copié : colle-le dans ton message.');
-              } catch { toast('Copie impossible ici : sélectionne le texte du journal ci-dessous.'); }
+              await lexCopierAvecRepli(LexJournal.texte(),
+                { toastFn: toast, titre: 'Rapport technique',
+                  succes: 'Rapport technique copié : colle-le dans ton message.' });
             } }, 'Copier tout le rapport'),
           React.createElement("button", { type: "button", className: "btn",
             style: { minHeight: 48 },
@@ -23425,7 +24030,10 @@ function Quiz({
     if (!ids && typeof LexV1513Core !== 'undefined') {
       const dues = new Set(LexV1513Core
         .remediationsDues(S.remediation).map(r => r.id));
-      if (dues.size) {
+      if (dues.size && typeof LexV1514Core !== 'undefined') {
+        /* v15.14 : intercalées (1 due / 3), mélange préservé. */
+        qs = LexV1514Core.intercalerDues(qs, [...dues]);
+      } else if (dues.size) {
         qs = [...qs.filter(q => dues.has(q.id)),
               ...qs.filter(q => !dues.has(q.id))];
       }
@@ -23501,7 +24109,9 @@ function Quiz({
   }, [run]);
   useEffect(() => {
     const onKey = e => {
-      if (!run || editQ || /INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'button') return;
+      /* v15.14 : 1-4/A-D marchent aussi après un tap/clic (cible
+         BUTTON) ; seuls les champs de saisie sont exclus. */
+      if (!run || editQ || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
       const k = e.key.toLowerCase();
       if (!run.done && (k >= '1' && k <= '4' || 'abcd'.includes(k))) {
         e.preventDefault();
@@ -23560,6 +24170,16 @@ function Quiz({
         D.quiz.length + (D.quiz.length > 1 ? ' questions dans ta banque' : ' question dans ta banque') +
         (S.errs.length ? ' · ' + S.errs.length + ' erreur(s) à retravailler' : '')),
       React.createElement('p', { className: 'mu text-sm mb-3' }, etatIa.texte),
+      React.createElement('div', { className: 'flex gap-2 flex-wrap mb-4' },
+        React.createElement('button', {
+          className: 'btn pri', onClick: () => start()
+        }, 'Lancer (' + Math.min(cfg.n, D.quiz.length) + ' questions)'),
+        React.createElement('button', {
+          className: 'btn', onClick: () => start(null, cfg, true)
+        }, 'Session express : 10 questions sur mes points faibles')),
+      React.createElement('details', { className: 'lex-reglages-qcm' },
+        React.createElement('summary', { className: 'btn' },
+          'Réglages (chapitres, difficulté, mélange)'),
       React.createElement('div', { className: 'mu text-sm mb-1' }, 'Chapitres'),
       React.createElement('div', { className: 'flex flex-wrap gap-2 mb-3 lex-chapitres' },
         groupes.map(g => React.createElement(Chip, {
@@ -23590,8 +24210,8 @@ function Quiz({
         }, 'Mélanger les questions'),
         React.createElement(Chip, {
           on: cfg.so, onClick: () => setCfg(c => ({ ...c, so: !c.so }))
-        }, 'Mélanger A, B, C, D')),
-      React.createElement('div', { className: 'flex gap-2 flex-wrap' },
+        }, 'Mélanger A, B, C, D'))),
+      React.createElement('div', { className: 'flex gap-2 flex-wrap mt-3' },
         React.createElement('button', {
           className: 'btn pri', onClick: () => start()
         }, 'Lancer (' + Math.min(cfg.n, D.quiz.length) + ' questions)'),
@@ -23605,11 +24225,15 @@ function Quiz({
     className: "card p-6 max-w-xl mx-auto text-center"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "text-2xl mb-2"
-  }, "Session terminée"), /*#__PURE__*/React.createElement("p", {
+  }, "Session terminée"), run.bad.length > 0 && React.createElement('div', {
+    className: 'lex-remediation', role: 'status'
+  }, React.createElement('strong', null, 'Retours programmés : '),
+    run.bad.length + ' question(s) reviendront en remédiation ' +
+    '(déclare la cause sur chacune pour cibler la suite). À revoir : ' +
+    run.bad.map(q => plainOf(q.q)).join(' • ')),
+  /*#__PURE__*/React.createElement("p", {
     className: "text-4xl gold mb-4"
-  }, run.score, " / ", run.items.length), run.bad.length > 0 && /*#__PURE__*/React.createElement("p", {
-    className: "mu mb-3"
-  }, "À revoir : ", run.bad.map(q => plainOf(q.q)).join(' • ')), /*#__PURE__*/React.createElement("button", {
+  }, run.score, " / ", run.items.length), /*#__PURE__*/React.createElement("button", {
     className: "btn pri",
     onClick: () => setRun(null)
   }, "Nouvelle session"), React.createElement('div', {
@@ -23659,11 +24283,20 @@ function Quiz({
            re-déclarer ou conservée). */
         remediation: (() => {
           const base = { ...(s.remediation || {}) };
-          if (good && base[it.q.id] &&
-              typeof LexV1513Core !== 'undefined') {
-            const suite = LexV1513Core.remediationApresReussite(base[it.q.id]);
-            if (suite) base[it.q.id] = suite;
-            else delete base[it.q.id];
+          if (base[it.q.id] && typeof LexV1513Core !== 'undefined') {
+            if (good && !run.hint && run.cert !== 'hasard') {
+              const suite = LexV1513Core
+                .remediationApresReussite(base[it.q.id]);
+              if (suite) base[it.q.id] = suite;
+              else delete base[it.q.id];
+            } else if (good && typeof LexV1514Core !== 'undefined') {
+              /* Indice ou hasard : pas une maîtrise, on reprogramme. */
+              base[it.q.id] = LexV1514Core
+                .remediationApresEchec(base[it.q.id]);
+            } else if (!good && typeof LexV1514Core !== 'undefined') {
+              base[it.q.id] = LexV1514Core
+                .remediationApresEchec(base[it.q.id]);
+            }
           }
           return base;
         })(),
@@ -23673,6 +24306,7 @@ function Quiz({
           ok: !!good,
           lv: 1,
           cert: run.cert || undefined,
+          hint: run.hint || undefined,
           ms: run.qStart ? Date.now() - run.qStart : undefined
         }),
         evAgg: pushEvAgg(s.evAgg, { id: it.q.id, ok: !!good, lv: 1 })
@@ -23860,13 +24494,14 @@ function Quiz({
         'lentement avant de toucher une réponse.');
     }
     if (rem.action === 'comparer') {
-      const voisine = (D.quiz || []).find(q => q.id !== it.q.id &&
-        q.ch === it.q.ch);
+      const voisine = typeof LexV1514Core !== 'undefined'
+        ? LexV1514Core.voisineCiblee(it.q, D.quiz || [], rem.cause)
+        : (D.quiz || []).find(q => q.id !== it.q.id && q.ch === it.q.ch);
       return React.createElement('div', { className: 'lex-remediation',
         role: 'status' },
         React.createElement('strong', null, 'Distinction à trancher : '),
         'tu avais confondu cette notion. ' +
-        (voisine ? 'Question voisine du même chapitre à comparer : « ' +
+        (voisine ? 'Question voisine ciblée (même notion d’abord) à comparer : « ' +
           plainOf(voisine.q) + ' » ' : '') +
         'Relis le passage du cours ci-dessous après ta réponse.');
     }
@@ -23917,7 +24552,7 @@ function Quiz({
   }, "Chapitre : ", ((X.D.cours || []).find(c => c.id == it.q.ch) || {}).chap || '—', " · ", it.q.para ? 'passage du cours lié (bouton ci-dessous)' : 'aucun passage du cours lié : à vérifier dans le cours ou une source officielle', ". Les explications disponibles sont affichées sous chaque proposition.")), !run.done && React.createElement("p", {
     className: "mu text-sm mb-1"
   }, "Touche une réponse pour valider tout de suite. La certitude ci-dessous est facultative."),
-  !run.done && React.createElement(LexCertitude, {
+  !run.done && run.i % 3 === 0 && React.createElement(LexCertitude, {
     value: run.cert, onChange: v => setRun(r => ({ ...r, cert: v }))
   }), it.opts.map((o, i) => {
     const c = run.done ? i == it.ans ? 'ok' : i == run.pick ? 'ko' : '' : '';
@@ -24052,9 +24687,24 @@ function Cards({
   useEffect(() => {
     setTyped('');
   }, [i, deck]);
+  const repassagesRef = useRef({});
+  const [confirmeFacile, setConfirmeFacile] = useState(false);
   const grade = q => {
     if (!card) return;
-    up(s => {
+    /* v15.14 : « Facile » sans réponse écrite = micro-confirmation
+       (note déclarative assumée, pas un 100 % automatique). */
+    if (q === 5 && !typed.trim() && !confirmeFacile) {
+      setConfirmeFacile(true);
+      toast('Tu n’as rien écrit : touche encore « Facile » si tu ' +
+        'connaissais vraiment la réponse de mémoire.');
+      return;
+    }
+    setConfirmeFacile(false);
+    const dejaVue = (repassagesRef.current[card.id] || 0) > 0;
+    repassagesRef.current[card.id] =
+      (repassagesRef.current[card.id] || 0) + 1;
+    /* Seul le premier passage de session compte pour SM-2. */
+    if (!dejaVue) up(s => {
       const next = sm((s.qsrs || s.srs || {})[card.id], q, { examAt: examTs });
       return {
         qsrs: {
@@ -24077,7 +24727,8 @@ function Cards({
     });
     touch();
     let nd = deck.filter((_, k) => k !== i);
-    if (q == 1) nd = [...nd, card.id];
+    /* Repassages bornés à 2 par session. */
+    if (q == 1 && repassagesRef.current[card.id] < 2) nd = [...nd, card.id];
     setDeck(nd);
     setI(Math.min(i, Math.max(0, nd.length - 1)));
     setF(false);
@@ -24086,7 +24737,7 @@ function Cards({
   };
   const hk = useRef();
   hk.current = e => {
-    if (/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName) || !card || editingCard) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || !card || editingCard) return;
     if (e.key == ' ') {
       e.preventDefault();
       setF(x => !x);
@@ -24390,7 +25041,18 @@ function Cards({
       whiteSpace: 'pre-wrap',
       background: 'var(--hov)'
     }
-  }, "Ta réponse : ", typed), /*#__PURE__*/React.createElement("div", {
+  }, "Ta réponse : ", typed,
+    typeof LexV1514Core !== 'undefined' && (() => {
+      const conf = LexV1514Core.confrontationCarte(typed, plainOf(card.a));
+      return conf ? React.createElement('div',
+        { className: 'lex-confrontation' },
+        'Confrontation (sans note automatique) : ' +
+        conf.communs.length + ' mot(s)-clé(s) retrouvé(s)' +
+        (conf.manquants.length
+          ? ' ; à vérifier dans la réponse attendue : ' +
+            conf.manquants.slice(0, 8).join(', ') + '.'
+          : ' ; rien d’essentiel ne semble manquer.')) : null;
+    })()), /*#__PURE__*/React.createElement("div", {
     style: {
       whiteSpace: 'pre-wrap'
     }
@@ -24541,9 +25203,11 @@ function Cases({
     onClick: () => {
       /* v15.7 (audits) : corrigé bloqué si l'étape n'est pas rédigée
          (auto-évaluation sans garde-fou sinon). */
-      if (n < 4 && !String((cs.t || [])[n] || '').trim()) {
+      if (n < 4 && String((cs.t || [])[n] || '').trim().length < 60) {
         if (toast) toast('Écris d’abord ton ' + Z[n].replace(/^\d+\. /, '').toLowerCase() +
-          ', même en quelques lignes : le corrigé vient après ton essai.');
+          ' (quelques lignes, 60 caractères minimum) : le corrigé ' +
+          'vient après un vrai essai, sinon l’auto-évaluation ne ' +
+          'mesure rien.');
         return;
       }
       setN(k => Math.min(4, k + 1));
@@ -24560,7 +25224,9 @@ function Cases({
     className: "my-2"
   }, s), /*#__PURE__*/React.createElement("label", {
     className: "text-sm mu"
-  }, "Ma note : ", /*#__PURE__*/React.createElement("input", {
+  }, "Auto-évaluation (compare point par point : règle citée, " +
+    "condition vérifiée, exception écartée, conclusion) : ",
+    /*#__PURE__*/React.createElement("input", {
     type: "number",
     min: "0",
     max: bareme[i],
@@ -24581,9 +25247,18 @@ function Cases({
     className: "card p-4 mt-3 text-center"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-2xl gold"
-  }, got, " / ", tot), /*#__PURE__*/React.createElement("div", {
+  }, got, " / ", tot, " (auto-évaluation)"),
+  /*#__PURE__*/React.createElement("div", {
     className: "mu text-sm"
-  }, "Enregistré dans le bilan")));
+  }, "Enregistré dans le bilan" + (got < tot / 2
+    ? ' · ce cas te sera reproposé dans 7 jours, puis 21 jours si ' +
+      'l’auto-évaluation reste basse.'
+    : '')),
+  got < tot / 2 && !cs.revoirA && React.createElement('button', {
+    type: 'button', className: 'btn mt-2',
+    onClick: () => set(o => ({ ...o,
+      revoirA: Date.now() + 7 * 864e5 }))
+  }, 'Programmer la reproposition dans 7 jours')));
 }
 
 /* ===== MODULE 5 : COMPARATEUR ===== */
@@ -24725,11 +25400,8 @@ function RefsPanel({
   });
   const copy = () => {
     const txt = groups.map(([, l, it]) => it.length ? l + '\n' + it.map(g => '- ' + g.ref + ' (' + g.hits.length + ')').join('\n') : '').filter(Boolean).join('\n\n');
-    try {
-      navigator.clipboard.writeText(txt).then(() => X.toast('Liste copiée'), () => X.toast('Copie impossible'));
-    } catch {
-      X.toast('Copie impossible');
-    }
+    lexCopierAvecRepli(txt, { toastFn: X.toast,
+      titre: 'Liste des références', succes: 'Liste copiée' });
   };
   if (!refs.length) return h('div', {
     className: 'card p-5 text-sm mu'
@@ -25178,7 +25850,12 @@ function Palette({
     (D.quiz || []).forEach(x => push('QCM', plainOf(x.q || ''), '', () => X.startQuiz({
       ids: [x.id]
     })));
-    (D.flashcards || []).forEach(x => push('Flashcard', plainOf(x.q || ''), x.a, () => X.setView('cards')));
+    (D.flashcards || []).forEach(x => push('Flashcard', plainOf(x.q || ''), x.a, () => {
+      /* v15.14 : la carte trouvée s'ouvre directement. */
+      try { lexSessionSave('cards', X.subjId,
+        { deck: [x.id], i: 0, mode: 'all', f: false }); } catch {}
+      X.setView('cards');
+    }));
     (D.comparaisons || []).forEach(x => push('Comparaison', x.titre, '', () => {
       X.setCmp(x.id);
       X.setView('cmp');
@@ -25363,7 +26040,9 @@ function Palette({
     style: {
       marginLeft: 'auto'
     }
-  }, res.length ? res.length + ' résultat' + (res.length > 1 ? 's' : '') : ''))));
+  }, res.length ? (res.length >= 40
+      ? '40 premiers résultats — précise ta recherche pour voir la suite'
+      : res.length + ' résultat' + (res.length > 1 ? 's' : '')) : ''))));
 }
 
 /* v10.0 — fenêtre d'aide : raccourcis clavier */
@@ -26873,7 +27552,7 @@ function Dash({
     h: "Moyenne de tes notes auto-évaluées sur les cas pratiques corrigés : auto-évaluation, pas correction d'enseignant"
   })), /*#__PURE__*/React.createElement("p", {
     className: "mu text-xs mb-5"
-  }, "Indicateurs descriptifs calculés sur tes réponses réelles, avec leurs effectifs ; « — » = pas encore de données. Aucun n'est une probabilité de réussite au partiel. Réussir un QCM (reconnaissance) n'implique pas de savoir restituer la règle sans aide. Série d'activité : ", streak, " jour(s) (jours calendaires Europe/Paris)."), /*#__PURE__*/React.createElement("h2", {
+  }, "Indicateurs descriptifs calculés sur tes réponses réelles, avec leurs effectifs ; « — » = pas encore de données. Aucun n'est une probabilité de réussite au partiel. Réussir un QCM (reconnaissance) n'implique pas de savoir restituer la règle sans aide. Série d'activité : ", streak, " jour(s) (jours calendaires de ton fuseau)."), /*#__PURE__*/React.createElement("h2", {
     className: "text-lg mb-2"
   }, "Niveaux de connaissance (cartes)"), React.createElement(LexV15DashExtra, { X: X }), /*#__PURE__*/React.createElement("div", {
     className: "card p-3 mb-1"
@@ -27372,7 +28051,12 @@ const LexV15Core = (() => {
   };
   const examAtOf = (S, now = Date.now()) => {
     const v = S && S.srsSettings && S.srsSettings.examAt;
-    const t = typeof v === 'string' ? Date.parse(v) : Number(v);
+    /* v15.14 : jour local à midi (jamais UTC décalé). */
+    const t = typeof v === 'string' &&
+        typeof LexV1514Core !== 'undefined'
+      ? LexV1514Core.dateEpreuveLocale(v,
+          S.srsSettings && S.srsSettings.examHeure)
+      : typeof v === 'string' ? Date.parse(v) : Number(v);
     /* v15.7 : date passée ignorée partout (séance, tri, échéances). */
     return Number.isFinite(t) && t > now - 864e5 ? t : null;
   };
@@ -27397,7 +28081,15 @@ const LexV15Core = (() => {
       const plafondNouvelles = opts.partiels ? 0
         : Math.max(0, Math.round(Number((S.srsSettings || {}).newPerDay != null
             ? S.srsSettings.newPerDay : 20)) || 0);
-      const nouvelles = Math.min(nouvellesBrutes, plafondNouvelles);
+      /* v15.14 : nouvelles déjà introduites aujourd'hui déduites. */
+      const introduitesAuj = Object.values(srs).filter(r => r &&
+        Array.isArray(r.hist) && r.hist.length && r.hist[0] &&
+        (r.hist[0].d
+          ? typeof parisDayKey !== 'undefined' &&
+            r.hist[0].d === parisDayKey(now)
+          : Math.floor((now - r.hist[0].t) / 864e5) === 0)).length;
+      const nouvelles = Math.min(nouvellesBrutes,
+        Math.max(0, plafondNouvelles - introduitesAuj));
       const faits = new Set((S.ev || []).filter(e => e && e.k === 'qcm').map(e => e.id));
       const qcmJamais = (D.quiz || []).filter(q => !faits.has(q.id)).length;
       const casNonFaits = (D.casPratiques || [])
@@ -27484,7 +28176,22 @@ const LexV15Core = (() => {
         s.qcmJamais || s.casNonFaits ? 1 : 0)
     }), { due: 0, errs: 0, unread: 0, nouvelles: 0, qcmJamais: 0,
       casNonFaits: 0, subjects: 0 });
-    return { subjects, tasks, totals, budgetMin, plannedMin: budgetMin - Math.max(0, remaining) };
+    /* v15.14 : alternance entre matières (tourniquet), pas de bloc
+       monomatière quand plusieurs matières ont des tâches. */
+    const parMatiere = new Map();
+    tasks.forEach(t => {
+      if (!parMatiere.has(t.subjectId)) parMatiere.set(t.subjectId, []);
+      parMatiere.get(t.subjectId).push(t);
+    });
+    const alternees = [];
+    let reste = true;
+    while (reste) {
+      reste = false;
+      for (const file of parMatiere.values()) {
+        if (file.length) { alternees.push(file.shift()); reste = true; }
+      }
+    }
+    return { subjects, tasks: alternees, totals, budgetMin, plannedMin: budgetMin - Math.max(0, remaining) };
   };
   /* I-10 : prévision de charge 14 jours depuis srs.due (hypothèse dite). */
   const chargeForecast = (ws, days = 14, now = Date.now()) => {
@@ -27498,7 +28205,9 @@ const LexV15Core = (() => {
         else if (d < days) out[d].count++;
       }
     }
-    return out;
+    /* v15.14 : arriéré étalé, plafond journalier affiché. */
+    return typeof LexV1514Core !== 'undefined'
+      ? LexV1514Core.previsionPlafonnee(out, 120) : out;
   };
   /* I-2 : calibration certitude → réussite, avec effectifs. */
   const calibration = ev => {
@@ -27989,9 +28698,9 @@ function LexV15ExportCenter({ ws, subject, S, toast, close, onImportFile }) {
                 ? ', utilisé ~' + Math.round(LexDurability.estimate.usage / 1048576) + ' Mo' : ''),
             'Navigateur : ' + (typeof navigator !== 'undefined' ? navigator.userAgent : '?'),
             '(Aucun cours, aucune clé API dans ce rapport.)'];
-          try { await navigator.clipboard.writeText(lignes.join('\n'));
-            toast('Rapport copié : colle-le dans ton message.'); }
-          catch { toast('Copie impossible ici : ' + lignes.join(' · ')); }
+          await lexCopierAvecRepli(lignes.join('\n'),
+            { toastFn: toast, titre: 'Rapport de problème',
+              succes: 'Rapport copié : colle-le dans ton message.' });
         }),
         lex15Btn('Échéances d’épreuves (.ics)', () => {
           if (!examEvents.length) { toast('Aucune date d’épreuve réglée (Cartes → date de partiel).'); return; }
@@ -28405,7 +29114,10 @@ const LexImportCore = (() => {
     const texteRendu = cours.flatMap(c => {
       const parasTxt = c.paras.map(p => p.t).join('\n');
       const titreDejaLa = c.chap && pli(parasTxt).includes(pli(c.chap));
-      return [...(titreDejaLa ? [] : [c.chap]), ...c.paras.map(p => p.t)];
+      const titres = [c.chap, c.partie, c.titre, c.sub]
+        .filter(t => t && t !== 'Plan du cours' &&
+          !pli(parasTxt).includes(pli(t)));
+      return [...titres, ...c.paras.map(p => p.t)];
     }).join('\n');
     const src = String(texteSource || '');
     /* v15.10 (N1) : le ratio de longueur et le recouvrement d'ensembles
@@ -28518,6 +29230,7 @@ function LexImportAssistant(props) {
   const [result, setResult] = useState(null);
   const [aiNote, setAiNote] = useState('');
   const [snapshotWarn, setSnapshotWarn] = useState(false);
+  const [remplacementWarn, setRemplacementWarn] = useState(null);
   const [retryMode, setRetryMode] = useState(false);
   const [fidelite, setFidelite] = useState(null); /* v15.10 N1 : {segments,data,coches} */
   const [ajoutMatiere, setAjoutMatiere] = useState(false);
@@ -28660,7 +29373,7 @@ function LexImportAssistant(props) {
     setStep(3);
   };
 
-  const commit = async (aiData, note, forceNoSnapshot) => {
+  const commit = async (aiData, note, forceNoSnapshot, confirmeRemplacement) => {
     const tCommit = Date.now();
     journalImport('info',
       'Ajout du cours à la matière : mode ' +
@@ -28680,7 +29393,8 @@ function LexImportAssistant(props) {
         aiData: aiData || null,
         removeChapterIds: retryMode && result
           ? (result.chapters || []).map(c => c.id) : [],
-        forceNoSnapshot: !!forceNoSnapshot
+        forceNoSnapshot: !!forceNoSnapshot,
+        confirmeRemplacement: !!confirmeRemplacement
       });
       setBusy(''); setProgress('');
       if (res && res.code === 'snapshot') {
@@ -28689,6 +29403,15 @@ function LexImportAssistant(props) {
           { code: 'enregistrement' });
         pendingRef.current = { aiData: aiData || null, note: note || '' };
         setSnapshotWarn(true);
+        return;
+      }
+      if (res && res.code === 'confirmation-remplacement') {
+        journalImport('attention',
+          'Ajout en attente : chapitres de même chemin à remplacer, confirmation demandée.',
+          { code: 'import-decoupage' });
+        pendingRef.current = { aiData: aiData || null, note: note || '',
+          forceNoSnapshot: !!forceNoSnapshot };
+        setRemplacementWarn(res);
         return;
       }
       if (!res || !res.ok) {
@@ -28706,6 +29429,7 @@ function LexImportAssistant(props) {
         ', mise en forme ' + (aiData ? 'IA' : 'simple') + '.',
         { dureeMs: Date.now() - tCommit });
       setSnapshotWarn(false);
+      setRemplacementWarn(null);
       setAiNote(note || '');
       setResult(res);
       setRetryMode(false);
@@ -28973,10 +29697,10 @@ function LexImportAssistant(props) {
         ' » compte ' + existingChapters + ' chapitre' + (existingChapters > 1 ? 's' : '') +
         '. ' + (mode === 'remplacer'
           ? 'Remplacer enlèvera ces chapitres (copie de secours avant) et mettra le nouveau cours à la place.'
-          : 'Ajouter gardera ces chapitres intacts et mettra le nouveau cours à la suite.')),
+          : 'Ajouter mettra le nouveau cours à la suite ; si un chapitre de même titre diffère, LexOS te demandera avant de le remplacer.')),
       hasExisting && !retryMode && h('div', { className: 'lex-import-list', role: 'radiogroup', 'aria-label': 'Ajouter ou remplacer' },
         bigBtn('Ajouter à la suite de mon cours actuel',
-          'Le choix sûr : rien de ton cours actuel n’est enlevé.',
+          'Le choix sûr : rien n’est enlevé sans ton accord explicite.',
           () => setMode('ajouter'), { pressed: mode === 'ajouter' }),
         bigBtn('Remplacer mon cours actuel',
           'L’ancien cours de cette matière sera enlevé et remplacé par celui-ci. Une copie de secours est gardée avant.',
@@ -28984,6 +29708,23 @@ function LexImportAssistant(props) {
       retryMode && h('p', { className: 'lex-import-note' },
         'Ton cours est déjà ajouté. Si la mise en forme IA réussit cette fois, elle remplacera ' +
         'seulement les chapitres ajoutés à l’instant ; le reste de ta matière ne bouge pas.'),
+      remplacementWarn && h('div', { className: 'lex-import-warn', role: 'alert' },
+        h('p', null, remplacementWarn.message),
+        h('div', { className: 'lex-import-nav' },
+          h('button', {
+            type: 'button', className: 'btn lex-import-btn',
+            onClick: () => setRemplacementWarn(null), disabled: !!busy
+          }, 'Annuler (rien n’est modifié)'),
+          h('button', {
+            type: 'button', className: 'btn pri lex-import-btn',
+            disabled: !!busy,
+            onClick: () => {
+              const pend = pendingRef.current || {};
+              setRemplacementWarn(null);
+              commit(pend.aiData || null, pend.note || '',
+                !!pend.forceNoSnapshot, true);
+            }
+          }, 'Remplacer ces chapitres'))),
       snapshotWarn && h('div', { className: 'lex-import-warn', role: 'alert' },
         h('p', null,
           'La copie de secours automatique n’a pas pu être créée (stockage plein ou indisponible). ' +
@@ -29407,6 +30148,12 @@ const LexV159Core = (() => {
       return { cause: 'saturation', repriseAutoMs: 120000,
         texte: 'Ton IA est saturée en ce moment (trop de demandes chez le fournisseur). LexOS réessaie avec des pauses croissantes, puis met la génération en pause reprenable.' };
     }
+    /* v15.14 : troncature = cause propre, conduite réduction/bascule
+       (avant : « inconnue », réessai identique, pause inexpliquée). */
+    if (code === 'tronque' || /tronqu|MAX_TOKENS|max_tokens/i.test(msg)) {
+      return { cause: 'tronque', repriseAutoMs: 0,
+        texte: 'La réponse de ton IA a été coupée avant la fin (plafond de sortie, réflexion du modèle). LexOS réduit le lot, relève le plafond dans le budget et bascule chez l’autre IA si elle est consentie : jamais un réessai identique.' };
+    }
     if ([400, 401, 403, 404].includes(status)) {
       return { cause: 'configuration', repriseAutoMs: 0,
         texte: 'Le fournisseur a refusé la demande (clé ou modèle). Vérifie ta clé et ton modèle dans Paramètres → Clés API : rien n’a été envoyé d’autre, ton cours est intact.' };
@@ -29564,10 +30311,21 @@ const LexV159Core = (() => {
     if (manuscritPct >= 8) raisons.push('écriture manuscrite probable sur la page');
     const score = Math.round(Math.max(0, Math.min(100,
       moyenne - partDouteuse * 60 - critiquesDouteux * 4)));
+    /* v15.14 (audit P1-17) : « sûre » seulement si <= 2 % de mots
+       douteux ET aucun mot < 60 ET aucun critique douteux. Avant :
+       5 % de mots à 50 de confiance passaient « sûre » sans raison. */
+    const tresDouteux = liste.filter(w => Number(w.confidence) < 60).length;
+    if (partDouteuse > 0.02 && partDouteuse <= 0.12) {
+      raisons.push(Math.round(partDouteuse * 100) +
+        ' % de mots douteux (au-delà des 2 % tolérés pour dire « sûre »)');
+    }
+    if (tresDouteux) raisons.push(tresDouteux +
+      ' mot(s) très mal lu(s) (confiance < 60)');
     const niveau = (manuscritPct >= 8 && moyenne < 88) ||
         (moyenne < 55 && partDouteuse > 0.6)
       ? 'manuscrit-probable'
-      : (moyenne >= 86 && partDouteuse <= 0.08 && !critiquesDouteux)
+      : (moyenne >= 86 && partDouteuse <= 0.02 && !critiquesDouteux &&
+          !tresDouteux)
         ? 'sure' : 'faible';
     return { niveau, score, mots: liste.length,
       douteux: douteux.length, critiquesDouteux, raisons,
@@ -29645,11 +30403,15 @@ const LexV159Core = (() => {
   /* Liste blanche des clés locales restaurables : préfixes connus
      seulement, jamais clés API, espace, ancienne progression, signal
      d'effacement ou marqueurs d'appareil. */
+  /* v15.14 : journal, brouillon d'import, mode partiels et masques
+     partent aussi dans l'export (avant : omis en silence). */
   const EXTRA_PREFIXES = ['lexos_v11_studio_', 'lexos_v11_document_propre',
     'lexos_v11_scan_', 'lexos_v11_parcours_masque', 'lexos_v12_hl_cats',
     'lexos_v15_session_', 'lexos_v15_theme', 'lexos_v156_reprise_ui',
     'lexos_lecture_auto_v1', 'lexos_last_export_at',
-    'lexos_document_study_text', 'lexos_document_ocr_raw'];
+    'lexos_document_study_text', 'lexos_document_ocr_raw',
+    'lexos_v1511_journal_technique', 'lexos_import_assistant_draft_v1',
+    'lexos_v15_mode_partiels', 'lexos_masques_v1_'];
   const EXTRA_INTERDITES = new Set(['lexos_ai_cfg', 'lexos_workspace_v4',
     'lexos_workspace_v3', 'lexos_workspace_v2', 'lexos_v1', 'lexos_index',
     '__lexos_probe', 'lexos_v15_wipe_signal', 'lexos_v11_ocrpack_meta',
@@ -29794,7 +30556,7 @@ const LexV1510Core = (() => {
     'excepte exception exceptions uniquement seulement interdit interdite ' +
     'impossible refuse refusee refusees refus exclusion exclu exclue ' +
     'contraire derogation deroge deroger annule annulee nul nulle ' +
-    'irrecevable inopposable').split(' '));
+    'irrecevable inopposable doit doivent peut peuvent condition conditions reserve reserves si lorsque').split(' '));
   const estCritique = t => CRITIQUES.has(t) || /\d/.test(t);
   function segmentsSource(src) {
     const paras = str(src).split(/\n{2,}|\r\n{2,}/).map(x => x.trim()).filter(Boolean);
@@ -30559,6 +31321,11 @@ const LexV1511Core = (() => {
   const JOURNAL_MAX_ENTREES = 400;
   const JOURNAL_MAX_CARACTERES = 120000;
   function expurgerJournal(texte, max = 420) {
+    /* v15.14 : sur-ensemble d'expurgation (formes fournisseur
+       reproduites par l'audit : project <id>, acct-x-y, req_…, AQ.…). */
+    if (typeof LexV1514Core !== 'undefined') {
+      return LexV1514Core.expurgerTexte(texte, max);
+    }
     return str(texte)
       .replace(/\b(sk-ant-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{4,}|gsk_[A-Za-z0-9_-]{8,}|xai-[A-Za-z0-9_-]{8,})\b/g,
         '[clé masquée]')
@@ -30592,6 +31359,7 @@ const LexV1511Core = (() => {
     'configuration': { cause: 'clé refusée, modèle inconnu ou paramètre refusé (HTTP 400/401/403/404)', regarder: 'fournisseur, modèle, configuration d’appel journalisée (sans clé)', action: 'vérifier clé et modèle dans Paramètres → Clés API ; pas de bascule automatique' },
     'reponse-illisible': { cause: 'réponse IA hors format demandé (texte libre, tronquée ou vide)', regarder: 'taille de réponse, clés reçues, demandés vs parsés', action: 'réessai schéma renforcé automatique ; si répété, changer de modèle' },
     'reponse-vide': { cause: 'réponse vide ou bloquée par le fournisseur (filtre, budget de sortie)', regarder: 'code de fin journalisé, taille demandée, modèle', action: 'réessayer en lot réduit ou autre modèle' },
+    'tronque': { cause: 'réponse coupée par le plafond de sortie (réflexion du modèle incluse, ex. Groq gpt-oss)', regarder: 'fournisseur, modèle, plafond envoyé, taille du lot, troncature partielle ou vide', action: 'lot réduit + plafond relevé dans le budget, bascule chez l’autre IA consentie ; jamais réessai identique' },
     'rendement-faible': { cause: 'le modèle rend moins d’éléments que demandé ou beaucoup de doublons/rejets', regarder: 'demandés/reçus/acceptés/rejetés + raisons par envoi, couverture', action: 'compléments automatiques sur points non couverts ; vérifier la taille du cours' },
     'doublons': { cause: 'points déjà couverts par la banque ou par cette génération', regarder: 'déjà présents avant, ajouts session, raisons de rejet', action: 'régénérer vise les points non couverts (hiérarchie principal → important → précis)' },
     'quarantaine-entites': { cause: 'chiffre/date/article/arrêt de l’élément introuvable mot pour mot dans la partie du cours', regarder: 'entités absentes listées, partie concernée, citation source', action: 'relire en quarantaine avant de jouer ; ne pas intégrer sans vérifier le cours' },
@@ -30624,7 +31392,8 @@ const LexV1511Core = (() => {
       [/modèle fermé|modele-ferme|no longer available/, 'modele-ferme'],
       [/401|403|404|configuration|clé refusée/, 'configuration'],
       [/illisible|hors format|parsing/, 'reponse-illisible'],
-      [/réponse vide|reponse-vide|max_tokens|tronqu/, 'reponse-vide'],
+      [/tronqu|max_tokens/, 'tronque'],
+      [/réponse vide|reponse-vide/, 'reponse-vide'],
       [/quarantaine/, 'quarantaine-entites'],
       [/enregistrement|indexeddb|stockage/, 'enregistrement'],
       [/ocr|certitude/, 'ocr-faible'],
@@ -30673,14 +31442,19 @@ const LexV1511Core = (() => {
       .map(normaliserEntreeJournal).filter(Boolean);
     const priorite = e => e.niveau === 'erreur' ? 3
       : e.niveau === 'attention' ? 2 : e.niveau === 'ok' ? 1 : 0;
-    const trop = () => liste.length > JOURNAL_MAX_ENTREES ||
-      JSON.stringify(liste).length > JOURNAL_MAX_CARACTERES;
-    while (trop() && liste.length > 1) {
+    /* v15.14 : taille estimée incrémentale (avant : JSON.stringify
+       complet à chaque splice, quadratique sur Xiaomi). */
+    const tailles = liste.map(e => JSON.stringify(e).length + 1);
+    let total = tailles.reduce((a, n) => a + n, 0);
+    while ((liste.length > JOURNAL_MAX_ENTREES ||
+        total > JOURNAL_MAX_CARACTERES) && liste.length > 1) {
       let idx = liste.findIndex(e => priorite(e) === 0);
       if (idx < 0) idx = liste.findIndex(e => priorite(e) === 1);
       if (idx < 0) idx = liste.findIndex(e => priorite(e) === 2);
       if (idx < 0) idx = 0;
+      total -= tailles[idx];
       liste.splice(idx, 1);
+      tailles.splice(idx, 1);
     }
     return liste;
   }
@@ -31040,8 +31814,16 @@ const LexV1513Core = (() => {
     return Math.max(1, Math.ceil(Math.max(parChars, parMots) * 1.08));
   }
   const SORTIE_PAR_ITEM = { quiz: 460, flashcards: 280, casPratiques: 800 };
-  const sortieEstimee = demande =>
-    260 + num(demande && demande.quiz) * SORTIE_PAR_ITEM.quiz +
+  /* v15.14 (audit P0-2) : marge de raisonnement explicite par
+     famille — gpt-oss/Groq raisonne dans le même plafond (avant :
+     1180 pour 2 QCM, mangé par le raisonnement, troncature). La
+     marge compte dans le budget minute (protection TPM) ET dans le
+     plafond envoyé. */
+  const MARGE_RAISONNEMENT = { groq: 700, openai: 400, anthropic: 300,
+    gemini: 0 };
+  const sortieEstimee = (demande, provider) =>
+    260 + (MARGE_RAISONNEMENT[str(provider).toLowerCase()] || 300) +
+    num(demande && demande.quiz) * SORTIE_PAR_ITEM.quiz +
     num(demande && demande.flashcards) * SORTIE_PAR_ITEM.flashcards +
     num(demande && demande.casPratiques) * SORTIE_PAR_ITEM.casPratiques;
   /* Coupe un texte de cours à une frontière propre (paragraphe,
@@ -31081,7 +31863,7 @@ const LexV1513Core = (() => {
     }
     let maxCours = Math.min(lim.maxCoursChars, str(texteCours).length);
     const totalEstime = () => overheadTokens +
-      estimerTokens(str(texteCours).slice(0, maxCours)) + sortieEstimee(dem);
+      estimerTokens(str(texteCours).slice(0, maxCours)) + sortieEstimee(dem, provider);
     /* Réduire les items tant que ça ne rentre pas (garder au moins 1). */
     while (totalEstime() > budget && totalDem() > 1) {
       if (dem.casPratiques > 0) dem.casPratiques--;
@@ -31096,24 +31878,29 @@ const LexV1513Core = (() => {
     }
     const texte = couperPropre(texteCours, maxCours);
     const entree = overheadTokens + estimerTokens(texte);
-    const sortie = sortieEstimee(dem);
+    const sortie = sortieEstimee(dem, provider);
     const total = entree + sortie;
     const ok = total <= budget && totalDem() >= 1 && texte.length >= 200;
     /* Rythme : chez un fournisseur à limite/minute connue, espacer
        pour que la somme des envois dans une minute glissante reste
        sous la limite (marge 15 %). Ailleurs, rythme de base géré par
        l'appelant (pacingMs). */
+    /* v15.14 : rythme aligné sur la fenêtre réelle (92 % du TPM) ;
+       le budget 5200 garde la marge d'estimation, plus de double
+       prudence 65 % x 85 %. */
     const rythmeMs = lim.tpm
-      ? Math.ceil(total / (lim.tpm * 0.85) * 60000) : 0;
+      ? Math.ceil(total / (lim.tpm * 0.92) * 60000) : 0;
     return { ok, provider: str(provider), etiquette: lim.etiquette,
       limiteTpm: lim.tpm, budget, demande: dem, texteCours: texte,
       coursChars: texte.length, coursTronque: texte.length < str(texteCours).length,
       tokensEntree: entree, tokensSortie: sortie, tokensTotal: total,
       maxTok: sortie, rythmeMs,
       maxExistantes: lim.maxExistantes, maxGuides: lim.maxGuides,
-      raison: ok ? '' :
-        'demande trop grosse pour ' + lim.etiquette + ' même réduite au minimum (' +
-        total + ' tokens estimés pour un budget de ' + budget + ')' };
+      raison: ok ? '' : texte.length < 200
+        ? 'partie de cours trop courte pour générer (' + texte.length +
+          ' caractères) : rien à envoyer, ce n’est pas une demande trop grosse'
+        : 'demande trop grosse pour ' + lim.etiquette + ' même réduite au minimum (' +
+          total + ' tokens estimés pour un budget de ' + budget + ')' };
   }
 
   /* ---------- 2. Vérification croisée deux IA ----------
@@ -31168,7 +31955,8 @@ const LexV1513Core = (() => {
           x.validation.quarantaine) return;
       const f = estFragile(x.item, x.type, x.validation);
       const echantillon = !f.fragile &&
-        hashSimple(str(x.item.q || x.item.titre) + '|' +
+        hashSimple(x.type + '|' + str(x.item.q || x.item.titre) + '|' +
+          str((x.item.opts || []).join('/')) + '|' +
           str(x.item.source)) < 1 / 3;
       if (f.fragile || echantillon) {
         aVerifier.push({ index: i, fragile: f.fragile,
@@ -31201,7 +31989,7 @@ const LexV1513Core = (() => {
         (it.corrige || []).forEach((c, j) =>
           lignes.push('Corrigé ' + (j + 1) + ' : ' + str(c)));
       }
-      lignes.push('Citation du cours : « ' + str(it.source).slice(0, 420) + ' »');
+      lignes.push('Citation du cours : « ' + str(it.source).slice(0, 1200) + ' »');
       return lignes.join('\n');
     });
     const user = 'Pour chaque élément, vérifie au regard de SA citation : ' +
@@ -31224,7 +32012,7 @@ const LexV1513Core = (() => {
       const m = ligne.match(/^\s*(?:élément|element)?\s*(\d{1,3})\s*[:.)-]\s*(ACCORD|DESACCORD|DÉSACCORD)\b\s*(?:—|-|:)?\s*(.*)$/i);
       if (!m) continue;
       const i = Number(m[1]) - 1;
-      if (i < 0 || i >= nb || verdicts[i]) continue;
+      if (i < 0 || i >= nb) continue; /* v15.14 : dernière ligne gagne (auto-correction) */
       const accord = /^ACCORD$/i.test(m[2]);
       verdicts[i] = { accord,
         raison: accord ? '' : str(m[3]).slice(0, 220) ||
@@ -31340,8 +32128,16 @@ const LexV1513Core = (() => {
     if (!needle) return [];
     const out = [];
     let p = 0;
+    /* v15.14 : un segment contenant un chiffre exige des frontières
+       non numériques — « 121 » ne matche pas dans « 1211 », une
+       référence ne matche pas une autre référence. */
+    const numerique = /\d/.test(needle);
     while ((p = plie.indexOf(needle, p)) >= 0 && out.length < 60) {
-      out.push([p, p + needle.length]);
+      const avant = p > 0 ? plie[p - 1] : ' ';
+      const apres = plie[p + needle.length] || ' ';
+      if (!numerique || (!/[0-9]/.test(avant) && !/[0-9]/.test(apres))) {
+        out.push([p, p + needle.length]);
+      }
       p += Math.max(1, needle.length);
     }
     return out;
@@ -31403,7 +32199,11 @@ const LexV1513Core = (() => {
        en place entre deux recherches). */
     let signature = '';
     try {
-      signature = ((ws && ws.subjects) || []).map(sub => {
+      /* v15.14 : signature par CONTENU (hash des textes) — éditer un
+         paragraphe à nombre constant invalide le cache. */
+      if (typeof LexV1514Core !== 'undefined') {
+        signature = LexV1514Core.signatureRecherche(ws);
+      } else signature = ((ws && ws.subjects) || []).map(sub => {
         const S = ((ws.states || {})[sub.id]) || {};
         const D = S.data || {};
         return sub.id + ':' + (D.cours || []).reduce((n, c) =>
@@ -31533,6 +32333,553 @@ const LexV1513Core = (() => {
     analyserRequete, scorerTexte, rechercher, entreesRecherche,
     plierAvecIndex, compteursSession, pli };
 })();
+/* ===== LexOS Studio v15.14 testeurs (18/12/2026) — noyau pur =====
+   Passe groupée après audit approfondi v15.13 : faux succès de copie,
+   troncatures, durabilité dépôt/checkpoint, import sans remplacement
+   silencieux, ancres par contenu, recherche sans collisions, bas
+   d'écran synthétique, quotas/expurgation/journal, sauvegarde,
+   remédiation fermée, notion en banque, OCR honnête, pédagogie.
+   Aucun DOM/réseau ici sauf copierTexte (environnement injectable).
+   Zéro invention juridique : que des mécanismes. */
+const LexV1514Core = (() => {
+  'use strict';
+  const str = v => (typeof v === 'string' ? v : v == null ? '' : String(v));
+  const num = v => Math.max(0, Math.floor(Number(v) || 0));
+  const pli = t => str(t)
+    .replace(/œ/g, 'oe').replace(/Œ/g, 'OE')
+    .replace(/æ/g, 'ae').replace(/Æ/g, 'AE')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  /* ---------- 1. Expurgation sur-ensemble (audit P1-9) ----------
+     Formes fournisseur réelles reproduites : project <id> sans :=,
+     acct-xxxx-yyyy entier, organization <id nu>, req_…, jeton long
+     sans préfixe, clé AQ.…, Authorization: Bearer <jeton>. */
+  function expurgerTexte(texte, max = 420) {
+    let t = str(texte);
+    t = t
+      .replace(/\b(sk-ant-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{4,}|gsk_[A-Za-z0-9_-]{8,}|xai-[A-Za-z0-9_-]{8,}|AQ\.[A-Za-z0-9_-]{8,})\b/g, '[clé masquée]')
+      .replace(/(authorization\s*[:=]\s*)(?:bearer\s+)?\S+/gi, '$1[masqué]')
+      .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{4,}/gi, 'Bearer [masqué]')
+      .replace(/(api[_-]?key|x-goog-api-key|mot de passe|password|secret|token|jeton)\s*[:=]\s*\S+/gi, '$1: [masqué]')
+      .replace(/([?&](?:key|token|api_key|access_token)=)[^&\s]+/gi, '$1[masqué]')
+      /* identifiants préfixés, suffixes composés inclus */
+      .replace(/\b(?:org|organization|organisation|project|proj|account|acct|workspace|team|user|customer|cust|tenant|req|request|trace|session)[_-][A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*\b/gi, '[identifiant de compte masqué]')
+      /* mot-clé suivi d'un identifiant nu (avec ou sans :=) */
+      .replace(/\b(organization|organisation|project|projet|account|compte|workspace|tenant|utilisateur|user)(\s+id)?\s*(?:[:=]\s*|\s+)([A-Za-z0-9][A-Za-z0-9_-]{3,})\b/gi,
+        (m, mot, idPart, valeur) => /^(the|a|an|is|was|not|found|inconnu|introuvable)$/i.test(valeur)
+          ? m : mot + (idPart || '') + ' [identifiant de compte masqué]')
+      .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[courriel masqué]')
+      /* jeton long sans préfixe connu (>= 40 car. alphanumériques mêlés) */
+      .replace(/\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{40,}\b/g, '[jeton masqué]')
+      .replace(/[\r\n]+/g, ' ');
+    return t.slice(0, max);
+  }
+
+  /* ---------- 2. Copie vérifiée, jamais de faux succès ----------
+     Refus si vide. writeText puis relecture si permise ; repli
+     sélection+execCommand ; repli partage ; sinon échec honnête
+     (l'appelant affiche le texte sélectionnable + téléchargement). */
+  async function copierTexte(texte, env = {}) {
+    const t = str(texte);
+    if (!t.trim()) return { ok: false, methode: 'vide', verifie: false,
+      raison: 'rien à copier pour l’instant' };
+    const nav = env.navigator !== undefined ? env.navigator
+      : (typeof navigator !== 'undefined' ? navigator : null);
+    const doc = env.document !== undefined ? env.document
+      : (typeof document !== 'undefined' ? document : null);
+    if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+      try {
+        await nav.clipboard.writeText(t);
+        if (typeof nav.clipboard.readText === 'function') {
+          try {
+            const relu = await nav.clipboard.readText();
+            if (relu === t) return { ok: true, methode: 'presse-papier', verifie: true };
+            if (relu) return { ok: false, methode: 'presse-papier', verifie: true,
+              raison: 'le presse-papier ne contient pas le texte demandé' };
+          } catch (e) { /* relecture refusée : copie demandée, non vérifiée */ }
+        }
+        return { ok: true, methode: 'presse-papier', verifie: false };
+      } catch (e) { /* repli ci-dessous */ }
+    }
+    if (doc && typeof doc.createElement === 'function' && doc.body &&
+        typeof doc.execCommand === 'function') {
+      try {
+        const ta = doc.createElement('textarea');
+        ta.value = t;
+        ta.setAttribute && ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        doc.body.appendChild(ta);
+        ta.select && ta.select();
+        if (ta.setSelectionRange) ta.setSelectionRange(0, t.length);
+        const okExec = doc.execCommand('copy');
+        doc.body.removeChild(ta);
+        if (okExec) return { ok: true, methode: 'selection', verifie: false };
+      } catch (e) { /* repli partage */ }
+    }
+    if (nav && typeof nav.share === 'function' && env.partage !== false) {
+      try {
+        await nav.share({ title: env.titre || 'LexOS Studio', text: t });
+        return { ok: true, methode: 'partage', verifie: false };
+      } catch (e) {
+        if (e && e.name === 'AbortError') return { ok: false,
+          methode: 'partage', verifie: false, raison: 'partage annulé' };
+      }
+    }
+    return { ok: false, methode: 'aucune', verifie: false,
+      raison: 'le navigateur a refusé la copie' };
+  }
+
+  /* ---------- 3. Empreinte de contenu (ancres, signatures) ---------- */
+  function empreinte(texte) {
+    const t = str(texte);
+    let h1 = 2166136261, h2 = 5381;
+    for (let i = 0; i < t.length; i++) {
+      const c = t.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 16777619);
+      h2 = ((h2 << 5) + h2 + c) | 0;
+    }
+    return t.length + ':' + (h1 >>> 0).toString(36) + ':' +
+      (h2 >>> 0).toString(36);
+  }
+  async function empreinteFichier(file) {
+    try {
+      if (!file) return '';
+      const taille = num(file.size);
+      let echantillon = '';
+      if (typeof file.slice === 'function' &&
+          typeof file.arrayBuffer === 'function') {
+        const morceaux = [file.slice(0, 65536)];
+        if (taille > 131072) morceaux.push(file.slice(taille - 65536));
+        for (const m of morceaux) {
+          const buf = new Uint8Array(await m.arrayBuffer());
+          let s = '';
+          for (let i = 0; i < buf.length; i += 4096) {
+            s += String.fromCharCode.apply(null, buf.subarray(i, i + 4096));
+          }
+          echantillon += s;
+        }
+      } else if (typeof file.text === 'function') {
+        echantillon = (await file.text()).slice(0, 131072);
+      }
+      return 'f' + taille + ':' + empreinte(echantillon);
+    } catch (e) { return ''; }
+  }
+
+  /* ---------- 4. Checkpoint réconcilié contre la banque réelle ----
+     Le checkpoint peut précéder l'écriture durable : à la reprise,
+     seuls les items PRÉSENTS comptent ; un job dont les items sont
+     absents est rouvert, jamais sauté avec des acceptés fantômes. */
+  function reconcilierCheckpoint(cp, idsPresents) {
+    if (!cp || typeof cp !== 'object') return cp;
+    const presents = idsPresents instanceof Set ? idsPresents
+      : new Set(idsPresents || []);
+    const parJob = cp.itemsParJob || {};
+    const done = [], rouverts = [];
+    let acceptesReels = 0;
+    for (const jobId of cp.doneJobIds || []) {
+      const ids = parJob[jobId];
+      if (Array.isArray(ids) && ids.length) {
+        const la = ids.filter(id => presents.has(id)).length;
+        acceptesReels += la;
+        if (la === ids.length) done.push(jobId);
+        else rouverts.push(jobId);
+      } else if (Array.isArray(ids)) {
+        done.push(jobId); /* job sans item accepté : rien à perdre */
+      } else {
+        /* Ancien checkpoint sans ids : on ne peut pas prouver la
+           présence ; rouvrir serait dupliquer, garder serait
+           fantôme. On garde le job mais les compteurs sont
+           recalculés par l'appelant depuis la banque. */
+        done.push(jobId);
+      }
+    }
+    const aDesIds = Object.keys(parJob).length > 0;
+    return { ...cp, doneJobIds: done, jobsRouverts: rouverts,
+      acceptes: aDesIds ? acceptesReels : cp.acceptes,
+      reconcilie: true };
+  }
+
+  /* ---------- 5. Conduite troncature ---------- */
+  function conduiteTronque({ tentativesTronque = 0, autreDispo = false,
+      partiel = false } = {}) {
+    if (partiel) return { action: 'sauver-et-completer', reduction: 1,
+      bascule: autreDispo,
+      texte: 'réponse tronquée : éléments complets sauvés, suite en lot réduit' +
+        (autreDispo ? ' chez l’autre IA' : '') };
+    if (autreDispo && tentativesTronque === 0) return { action: 'bascule',
+      reduction: 1, bascule: true,
+      texte: 'réponse tronquée à vide : bascule chez l’autre IA en lot réduit, jamais réessai identique' };
+    if (tentativesTronque < 2) return { action: 'reduire', reduction: 1,
+      bascule: false,
+      texte: 'réponse tronquée à vide : lot réduit et plafond relevé avant nouvel essai' };
+    return { action: 'pause', reduction: 0, bascule: false,
+      texte: 'troncatures répétées malgré les réductions : pause reprenable, rien n’est perdu' };
+  }
+
+  /* ---------- 6. Synthèse bas d'écran ---------- */
+  function syntheseGenerations(gens) {
+    const list = (Array.isArray(gens) ? gens : []).filter(Boolean);
+    const lignes = list.map(g => ({
+      id: g.id,
+      etiquette: g.etiquette || 'Génération',
+      pct: g.status === 'termine' ? 100
+        : Math.max(0, Math.min(99, Math.round(Number(g.pct) || 0))),
+      prets: num(g.acceptes),
+      statut: g.status || 'en-cours',
+      interrompue: g.status === 'interrompue' || g.status === 'pause' ||
+        g.status === 'echec'
+    }));
+    const interrompues = lignes.filter(l => l.interrompue).length;
+    return { lignes, total: lignes.length, interrompues,
+      mention: interrompues
+        ? interrompues + (interrompues > 1
+            ? ' générations en pause — rien n’est perdu'
+            : ' génération en pause — rien n’est perdu')
+        : '' };
+  }
+
+  /* ---------- 7. Signature de recherche (cache invalidé) ------- */
+  function signatureRecherche(ws) {
+    const morceaux = [];
+    for (const sub of (ws && ws.subjects) || []) {
+      const S = ((ws.states || {})[sub.id]) || {};
+      const D = S.data || {};
+      let acc = sub.id + '|' + (sub.name || '');
+      for (const c of D.cours || []) {
+        acc += '|' + (c.chap || '') + (c.sub || '');
+        for (const p of c.paras || []) acc += '|' + empreinte(p.t);
+      }
+      for (const coll of ['articles', 'arrets', 'lexique', 'quiz',
+          'flashcards']) {
+        for (const it of D[coll] || []) {
+          acc += '|' + empreinte((it.q || it.num || it.nom || it.terme || '') +
+            (it.a || it.texte || it.def || ''));
+        }
+      }
+      acc += '|' + empreinte(JSON.stringify(S.annotations || {})) +
+        '|' + empreinte(JSON.stringify(S.hl || {})) +
+        '|' + empreinte(JSON.stringify(S.notes || {}));
+      morceaux.push(acc);
+    }
+    return empreinte(morceaux.join('||')) + ':' +
+      ((ws && ws.__rev) || 0);
+  }
+
+  /* ---------- 8. Sauvegarde : validation des états -------------- */
+  function validerEtatsSauvegarde(obj) {
+    const erreurs = [], reparations = [];
+    if (!obj || typeof obj !== 'object') {
+      return { ok: false, erreurs: ['structure illisible'], reparations };
+    }
+    const subjects = Array.isArray(obj.subjects) ? obj.subjects : [];
+    const states = obj.states && typeof obj.states === 'object'
+      ? obj.states : {};
+    for (const sub of subjects) {
+      const st = states[sub.id];
+      if (!st || typeof st !== 'object') {
+        erreurs.push('état entier manquant pour « ' +
+          str(sub.name || sub.id) + ' »');
+        continue;
+      }
+      const D = st.data;
+      if (!D || typeof D !== 'object') {
+        erreurs.push('données manquantes pour « ' +
+          str(sub.name || sub.id) + ' »');
+        continue;
+      }
+      for (const coll of ['cours', 'articles', 'arrets', 'lexique',
+          'comparaisons', 'quiz', 'flashcards', 'casPratiques']) {
+        if (D[coll] !== undefined && !Array.isArray(D[coll])) {
+          erreurs.push('collection « ' + coll + ' » illisible dans « ' +
+            str(sub.name || sub.id) + ' » (pas un tableau) : ' +
+            'restauration refusée plutôt que perte silencieuse');
+        }
+      }
+    }
+    return { ok: erreurs.length === 0, erreurs, reparations };
+  }
+
+  /* ---------- 9. Archives bornées ---------- */
+  function archivesBornees(archives, max = 3) {
+    const list = Array.isArray(archives) ? archives.slice() : [];
+    if (list.length <= max) return { gardees: list, retirees: 0 };
+    return { gardees: list.slice(list.length - max),
+      retirees: list.length - max };
+  }
+
+  /* ---------- 10. Remédiation : boucle fermée ------------------- */
+  function remediationApresEchec(rem, maintenant = Date.now()) {
+    if (!rem) return null;
+    return { ...rem,
+      repetitionsRestantes: Math.max(2, num(rem.repetitionsRestantes)),
+      dueAt: maintenant + 6 * 3600 * 1000,
+      echecs: num(rem.echecs) + 1 };
+  }
+  /* Entrelacer les dues dans le reste mélangé : 1 due toutes les
+     3 questions, jamais un bloc, jamais l'ordre de la banque. */
+  function intercalerDues(qs, duesIds) {
+    const dues = new Set(duesIds || []);
+    const tete = (qs || []).filter(q => dues.has(q.id));
+    const reste = (qs || []).filter(q => !dues.has(q.id));
+    if (!tete.length) return reste;
+    const out = [];
+    let i = 0, j = 0;
+    while (i < tete.length || j < reste.length) {
+      if (i < tete.length) out.push(tete[i++]);
+      for (let k = 0; k < 3 && j < reste.length; k++) out.push(reste[j++]);
+    }
+    return out;
+  }
+  /* Question voisine ciblée par cause : même notion d'abord, sinon
+     même chapitre partageant le plus de mots avec la question ratée
+     (confusion) ou contenant négation/exception (lecture/exception).
+     Jamais une voisine arbitraire de banque. */
+  function voisineCiblee(question, banque, cause) {
+    const qs = (banque || []).filter(q => q && question &&
+      q.id !== question.id);
+    if (!qs.length) return null;
+    const motsQ = new Set(pli(question.q).split(/[^a-z0-9]+/)
+      .filter(w => w.length > 3));
+    let best = null, bestScore = -1;
+    for (const q of qs) {
+      let score = 0;
+      if (question.notion && q.notion &&
+          pli(q.notion) === pli(question.notion)) score += 100;
+      if (question.ch && q.ch === question.ch) score += 10;
+      const mots = pli(q.q).split(/[^a-z0-9]+/).filter(w => w.length > 3);
+      score += mots.filter(w => motsQ.has(w)).length;
+      if (['lecture', 'exception', 'condition'].includes(str(cause)) &&
+          /\b(ne|pas|sauf|exception|sans|jamais|condition)\b/i.test(str(q.q))) {
+        score += 5;
+      }
+      if (score > bestScore) { bestScore = score; best = q; }
+    }
+    return bestScore > 0 ? best : null;
+  }
+
+  /* ---------- 11. Flashcards : confrontation + mélange ---------- */
+  function confrontationCarte(typed, reponse) {
+    const mots = t => [...new Set(pli(t).split(/[^a-z0-9]+/)
+      .filter(w => w.length > 2))];
+    const ecrits = mots(typed), attendus = mots(reponse);
+    if (!ecrits.length) return { ecrit: false, communs: [],
+      manquants: attendus.slice(0, 12), part: 0 };
+    const setE = new Set(ecrits);
+    const communs = attendus.filter(w => setE.has(w));
+    const manquants = attendus.filter(w => !setE.has(w));
+    return { ecrit: true, communs, manquants: manquants.slice(0, 12),
+      part: attendus.length ? communs.length / attendus.length : 0 };
+  }
+  /* Mélange inter-chapitres déterministe (graine = jour) : trier par
+     retard comparable puis entrelacer les chapitres en tourniquet. */
+  function melangerInterChapitres(cartes, cleChapitre) {
+    const parChap = new Map();
+    (cartes || []).forEach(c => {
+      const k = str(cleChapitre ? cleChapitre(c) : c.ch) || 'sans-chapitre';
+      if (!parChap.has(k)) parChap.set(k, []);
+      parChap.get(k).push(c);
+    });
+    const files = [...parChap.values()];
+    const out = [];
+    let reste = (cartes || []).length;
+    while (reste > 0) {
+      for (const f of files) {
+        if (f.length) { out.push(f.shift()); reste--; }
+      }
+    }
+    return out;
+  }
+
+  /* ---------- 12. Temps : fuseau appareil, date d'épreuve ------- */
+  function fuseauAppareil() {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone ||
+        'Europe/Paris';
+    } catch (e) { return 'Europe/Paris'; }
+  }
+  function jourCalendaire(ts, timeZone) {
+    try {
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timeZone || fuseauAppareil(),
+        year: 'numeric', month: '2-digit', day: '2-digit' });
+      return fmt.format(new Date(ts));
+    } catch (e) {
+      return new Date(ts).toISOString().slice(0, 10);
+    }
+  }
+  /* Date d'épreuve 'YYYY-MM-DD' lue en jour LOCAL (midi), jamais
+     minuit UTC décalé ; heure facultative 'HH:MM' locale. */
+  function dateEpreuveLocale(valeur, heure) {
+    const m = str(valeur).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    const hm = str(heure || '').match(/^(\d{1,2}):(\d{2})/);
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+      hm ? Number(hm[1]) : 12, hm ? Number(hm[2]) : 0, 0, 0);
+    return Number.isFinite(d.getTime()) ? d.getTime() : null;
+  }
+  function previsionPlafonnee(jours, plafondJour = 120) {
+    /* Arriéré étalé sur les jours suivants, retour progressif. */
+    let report = 0;
+    return (Array.isArray(jours) ? jours : []).map(j => {
+      const brut = num(j && (j.count != null ? j.count
+        : j.n != null ? j.n : j));
+      const total = brut + report;
+      const affiche = Math.min(total, plafondJour);
+      report = total - affiche;
+      return { ...(typeof j === 'object' ? j : {}),
+        count: affiche, n: affiche, brut,
+        plafonne: total > plafondJour, report };
+    });
+  }
+
+  /* ---------- 13. Notion / citation périmée --------------------- */
+  function couvertureNotions(bank) {
+    const par = {};
+    let sansNotion = 0, total = 0;
+    for (const coll of ['quiz', 'flashcards', 'casPratiques']) {
+      for (const it of (bank && bank[coll]) || []) {
+        total++;
+        const notion = str(it && it.notion).trim();
+        if (!notion) { sansNotion++; continue; }
+        par[notion] = (par[notion] || 0) + 1;
+      }
+    }
+    return { parNotion: par, notions: Object.keys(par).length,
+      sansNotion, total };
+  }
+  function citationPerimee(item, texteCours) {
+    const cit = str(item && (item.citationSource || item.source)).trim();
+    if (!cit || !str(texteCours).trim()) return false;
+    const norme = t => pli(t).replace(/[^a-z0-9]+/g, ' ').trim();
+    return !norme(texteCours).includes(norme(cit));
+  }
+
+  /* ---------- 14. Inventaire des clés locales ------------------- */
+  const CLES_CLASSEES = [
+    [/^lexos_ai_cfg$/, 'exclue (clés API, jamais exportées)'],
+    [/^lexos_workspace_v[234]$|^lexos_v1$|^lexos_index$/, 'espace (corps de l’export)'],
+    [/^lexos_droit_compare/, 'exclue (ancien site, jamais touchée)'],
+    [/^lexos_testeurs_/, 'appareil testeurs (non exportée, purgée à l’effacement)'],
+    [/^lexos_v11_studio_/, 'exportée (reprise/contexte génération)'],
+    [/^lexos_v11_document_propre/, 'exportée'],
+    [/^lexos_v11_scan_/, 'exportée (étape Scanner)'],
+    [/^lexos_v15_session_/, 'exportée (sessions en cours)'],
+    [/^lexos_v1511_journal_technique$/, 'exportée (rapport technique)'],
+    [/^lexos_import_assistant_draft_v1$/, 'exportée (brouillon d’import)'],
+    [/^lexos_v15_mode_partiels/, 'exportée (mode partiels)'],
+    [/^lexos_masques_v1_/, 'exportée (notions masquées)'],
+    [/^lexos_v11_ocrpack|^lexos_v11_tesscache/, 'exclue (pack OCR retéléchargeable)'],
+    [/^lexos_v15_wipe_signal$/, 'signal d’effacement (non exporté)'],
+    [/^lexos_quiz_preset_vu$/, 'appareil (non exportée)'],
+    [/^lexos_v15_theme$|^lexos_hl/, 'exportée (préférences)'],
+    [/^__lexos_probe$/, 'sonde (non exportée)']
+  ];
+  function classerCle(cle) {
+    const k = str(cle);
+    for (const [re, classe] of CLES_CLASSEES) {
+      if (re.test(k)) return classe;
+    }
+    return null;
+  }
+
+  return { expurgerTexte, copierTexte, empreinte, empreinteFichier,
+    reconcilierCheckpoint, conduiteTronque, syntheseGenerations,
+    signatureRecherche, validerEtatsSauvegarde, archivesBornees,
+    remediationApresEchec, intercalerDues, voisineCiblee,
+    confrontationCarte, melangerInterChapitres,
+    fuseauAppareil, jourCalendaire, dateEpreuveLocale,
+    previsionPlafonnee, couvertureNotions, citationPerimee,
+    classerCle, CLES_CLASSEES };
+})();
+
+/* Copie UI unique : succès seulement si copierTexte le confirme ;
+   sinon feuille de repli sélectionnable + Partager + Télécharger.
+   toastFn injecté par l'appelant (jamais de faux « copié »). */
+async function lexCopierAvecRepli(texte, { toastFn = null, titre = 'Texte',
+    succes = 'Copié.' } = {}) {
+  const t = String(texte || '');
+  const dire = m => { try { if (toastFn) toastFn(m); } catch (e) {} };
+  if (!t.trim()) {
+    dire('Rien à copier pour l’instant : le texte sera prêt à la fin, ' +
+      'ou copie le rapport technique dans Paramètres.');
+    return { ok: false, methode: 'vide' };
+  }
+  const r = await LexV1514Core.copierTexte(t, { titre, partage: false });
+  if (r.ok) {
+    dire(r.verifie ? succes
+      : succes.replace(/copié/i, 'copie demandée au navigateur : vérifie en collant'));
+    return r;
+  }
+  /* Repli visible : zone sélectionnable, partage, téléchargement. */
+  try {
+    if (typeof document !== 'undefined' && document.body) {
+      const fond = document.createElement('div');
+      fond.className = 'lex-copie-repli-fond';
+      fond.setAttribute('role', 'dialog');
+      fond.setAttribute('aria-modal', 'true');
+      fond.setAttribute('aria-label', titre + ' — copie manuelle');
+      const boite = document.createElement('div');
+      boite.className = 'lex-copie-repli card';
+      const h = document.createElement('h2');
+      h.textContent = titre;
+      const p = document.createElement('p');
+      p.textContent = 'Ton navigateur a refusé la copie automatique. ' +
+        'Sélectionne le texte ci-dessous, ou partage-le / télécharge-le : ' +
+        'rien n’a été copié tant que tu ne l’as pas fait.';
+      const ta = document.createElement('textarea');
+      ta.value = t; ta.readOnly = true; ta.rows = 12;
+      ta.className = 'lex-copie-repli-texte';
+      ta.setAttribute('aria-label', titre + ' (texte à copier)');
+      const actions = document.createElement('div');
+      actions.className = 'lex-copie-repli-actions';
+      const fermer = () => { try { fond.remove(); } catch (e) {} };
+      const btnSel = document.createElement('button');
+      btnSel.type = 'button'; btnSel.className = 'btn pri';
+      btnSel.textContent = 'Tout sélectionner';
+      btnSel.onclick = () => { ta.focus(); ta.select();
+        if (ta.setSelectionRange) ta.setSelectionRange(0, t.length); };
+      actions.appendChild(btnSel);
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        const btnShare = document.createElement('button');
+        btnShare.type = 'button'; btnShare.className = 'btn';
+        btnShare.textContent = 'Partager…';
+        btnShare.onclick = async () => {
+          const rr = await LexV1514Core.copierTexte(t, { titre });
+          if (rr.ok) { dire('Partagé.'); fermer(); }
+        };
+        actions.appendChild(btnShare);
+      }
+      const btnDl = document.createElement('button');
+      btnDl.type = 'button'; btnDl.className = 'btn';
+      btnDl.textContent = 'Télécharger (.txt)';
+      btnDl.onclick = () => {
+        try {
+          const blob = new Blob([t], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'lexos-' + titre.toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-') + '.txt';
+          document.body.appendChild(a); a.click(); a.remove();
+          dire('Téléchargement demandé au navigateur : vérifie ton dossier de téléchargements.');
+        } catch (e) { dire('Téléchargement impossible ici : sélectionne le texte.'); }
+      };
+      actions.appendChild(btnDl);
+      const btnFermer = document.createElement('button');
+      btnFermer.type = 'button'; btnFermer.className = 'btn';
+      btnFermer.textContent = 'Fermer';
+      btnFermer.onclick = fermer;
+      actions.appendChild(btnFermer);
+      fond.onclick = e => { if (e.target === fond) fermer(); };
+      boite.append(h, p, ta, actions);
+      fond.appendChild(boite);
+      document.body.appendChild(fond);
+      ta.focus(); ta.select();
+      return { ok: false, methode: 'repli-affiche', raison: r.raison };
+    }
+  } catch (e) { /* échec honnête ci-dessous */ }
+  dire('Copie impossible ici : rien n’a été copié.');
+  return r;
+}
 /* ===== MODALES : DONNÉES + FLASHCARD PERSO ===== */
 function DataModal({
   X,
