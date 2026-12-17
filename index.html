@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>LexOS Studio — Version testeurs 17/12/2026 v11</title>
-<!-- LexOS Studio v15.11 · testeurs 17/12/2026 — VERSION TESTEURS (base v15, 2 matières vides, génération chapitre par chapitre, modèles Gemini à jour) — fichier autonome. Bibliothèques embarquées et licences :
+<title>LexOS Studio — Version testeurs 17/12/2026 v12</title>
+<!-- LexOS Studio v15.12 · testeurs 17/12/2026 — VERSION TESTEURS (base v15, 2 matières vides, génération chapitre par chapitre, modèles Gemini à jour) — fichier autonome. Bibliothèques embarquées et licences :
   React + ReactDOM 18.3.1 — MIT (notices dans les bundles).
   pdf.js + worker 3.11.174, Mozilla — Apache-2.0 (notices dans les bundles).
   Mammoth (version exacte inconnue dans le bundle) — BSD-2-Clause :
@@ -1819,7 +1819,7 @@ const WORKSPACE_KEY = 'lexos_workspace_v4';
 const AI_KEY = 'lexos_ai_cfg';
 const DEMO_DISMISSED_KEY = 'lexos_ai_onboarding_dismissed';
 const BANNER_DISMISSED_KEY = 'lexos_hub_banner_dismissed';
-const APP_VERSION = '15.11 · testeurs 17/12/2026';
+const APP_VERSION = '15.12 · testeurs 17/12/2026';
 
 /* ===== T0.2 — ACCÈS SÛR AU STOCKAGE DU NAVIGATEUR (safeStorage) =====
    Tout accès à localStorage / sessionStorage passe par ici : try/catch systématique, repli sur une Map
@@ -16930,10 +16930,16 @@ function App() {
     }
   };
   const [detour, setDetour] = useState(null);
-  const sheetItem = (icon, title, desc, onClick, current) => React.createElement("button", {
+  /* v15.12 (terrain 17/12 10h13) : sheetItem fermait TOUJOURS la
+     feuille avant onClick. Pour une entrée qui ouvre une sous-vue de
+     la même feuille (Paramètres → Rapport technique, setSheetView),
+     la feuille disparaissait et on retombait sur l'écran derrière
+     (flashcards de François). opts.garderFeuille : navigation interne
+     à la feuille, on ne ferme pas. */
+  const sheetItem = (icon, title, desc, onClick, current, opts) => React.createElement("button", {
     key: title, type: "button", className: "lex13-sheet-item",
     "aria-current": current ? 'page' : undefined,
-    onClick: () => { closeSheet(); onClick(); }
+    onClick: () => { if (!(opts && opts.garderFeuille)) closeSheet(); onClick(); }
   },
     React.createElement("span", { className: "ic", "aria-hidden": "true" }, React.createElement(Ic, { n: icon, s: 20 })),
     React.createElement("span", null,
@@ -17044,6 +17050,11 @@ function App() {
       sub = 'Journal continu super complet : démarrage, import, OCR, consentements, chaque envoi IA, génération, enregistrements, notifications, erreurs avec cause probable et où regarder.';
       const entrees = LexJournal.lire();
       body = [
+        React.createElement("button", {
+          key: 'retour', type: "button", className: "btn text-xs mb-2",
+          style: { minHeight: 44 },
+          onClick: () => setSheetView('menu')
+        }, '← Paramètres généraux'),
         React.createElement("p", { key: 'note', className: "text-sm mu" },
           'Expurgé par défaut : jamais de clé API, jamais de contenu de cours, jamais de réponse d’examen. ' +
           'Les noms de matières/chapitres et les comptes d’éléments peuvent apparaître. ' +
@@ -17137,7 +17148,8 @@ function App() {
         React.createElement("div", { key: 's5', className: "lex13-sec" }, 'Phase de test'),
         sheetItem('db', 'Rapport technique',
           'Journal horodaté complet, cause probable + où regarder, à copier en un appui',
-          () => { setJournalEffacerArme(false); setSheetView('journal'); })
+          () => { setJournalEffacerArme(false); setSheetView('journal'); },
+          false, { garderFeuille: true })
       ].filter(Boolean);
     }
     return React.createElement("div", {
